@@ -1,23 +1,209 @@
-# NagrikOne — Synthetic demo
+<div align="center">
 
-A Next.js welfare-access prototype. **Synthetic data only. Not a government service.** No actual eligibility, document verification, officer notification, approval or submission. Do not enter real personal details.
+# NagrikOne
 
-## Start
+### Making welfare information more accessible, one conversation at a time.
 
-Requires Node.js 20.9 or newer. Run `npm install`, then `npm run dev`, and open http://localhost:3000. For production build run `npm run build` and `npm start`. With the server running, `npm test` runs integration checks.
+A multilingual, citizen-centric welfare-access prototype built for **Code Relay 5.0**.
 
-## Multilingual assistant and voice
+![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-20232A?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Optional-3FCF8E?logo=supabase&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-Optional-4285F4?logo=googlegemini&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Hackathon%20Prototype-orange)
 
-Select AI assistant and choose Hindi, English, Bengali or Odia. The assistant returns a vetted response for each detected intent; it never carries out an action. Without a Gemini key or explicit external AI consent, basic local keyword matching runs and may miss paraphrases. Unknown questions remain unknown. With `GEMINI_API_KEY` configured and separate consent enabled, the server sends the question to Gemini for intent classification only; the model cannot call tools or generate the final answer. Model errors fall back to local matching, indicated in the UI. Text is not saved to the demo database. No detector reliably catches all personal data: do not enter or speak personal information.
+[Overview](#overview) · [Features](#key-features) · [Architecture](#system-architecture) · [Getting Started](#getting-started) · [Roadmap](#roadmap)
 
-Browser speech recognition is optional and requires a separate opt-in and browser microphone permission. Depending on the browser, audio may be sent to the browser provider for recognition. Recognition availability and language coverage vary. The transcript stays editable and is not submitted until the user presses Ask. Read-aloud uses browser text-to-speech and available voices.
+</div>
 
-## Optional Supabase
+---
 
-Use a dedicated synthetic-demo Supabase project. In its SQL editor run `supabase/setup.sql`, review the table and RLS, then copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Use the secret/service key **only on the server**, never in a `NEXT_PUBLIC_` variable or browser. The demo backend uses the secret to access a locked table with no public RLS policies. A random HttpOnly session cookie is hashed before use as the record key. Only synthetic state and events are stored; chat text and audio are not stored by this app. Without both variables, in-memory mode is used; incomplete configuration and database failures fail closed. Withdraw consent to delete the current record. Supabase mode persists until withdrawal or manual cleanup; there is no automated retention job. Do not use this demo for real citizens. `supabase/setup.sql` is a setup script, not a migration.
+> [!IMPORTANT]
+> NagrikOne is an independent demonstration using fictional records. It is not affiliated with a government service and cannot determine actual eligibility, verify documents, submit applications or authorize benefits. Never provide real personal information.
 
-Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in `.env.local` for model classification. It remains server-side. Verify provider data handling before use. No keys are committed.
+## Overview
 
-## Safety and scope
+Accessing welfare information can be difficult when citizens face language barriers, unfamiliar procedures and uncertainty about required information. NagrikOne explores how a guided digital experience can make these processes easier to understand.
 
-Missing/conflicting information returns unknown rather than rejection. A complete scenario is not a real eligibility determination. Draft creation and escalation require a citizen action. No actual submission or decision is implemented. The officer view is a same-session simulation, not authenticated staff access. This is not production authentication; server secret access bypasses RLS, so a real deployment needs verified identities, per-user authorization, hardened RLS, staff access controls, CSRF/rate limits, retention/deletion, official scheme rules and authorized government integrations. Offline sync is not implemented. Browser voice and LLM processing may involve third parties after consent. Translations need native-speaker validation.
+The prototype combines multilingual assistance, simulated welfare workflows and explicit user consent to demonstrate a more approachable citizen-service experience without connecting to real government systems.
+
+## Key Features
+
+| Feature | Description |
+| --- | --- |
+| Multilingual assistance | Conversational guidance in English, Hindi, Bengali and Odia. |
+| Voice interaction | Optional browser-based speech recognition and spoken responses. |
+| AI-assisted intent recognition | Optional Gemini integration for identifying question intent, with predefined application responses. |
+| Local fallback | Keyword-based intent matching works without an external AI key. |
+| Guided welfare scenarios | Demonstrates information gathering and handling of incomplete or conflicting inputs. |
+| Citizen-controlled workflows | Simulated draft and escalation actions require user participation. |
+| Officer-view simulation | Demonstrates a staff-facing perspective within the same session. |
+| Optional persistence | Supports a dedicated Supabase demo database or temporary in-memory state. |
+
+## Supported Languages
+
+| Language | Native name |
+| --- | --- |
+| English | English |
+| Hindi | हिन्दी |
+| Bengali | বাংলা |
+| Odia | ଓଡ଼ିଆ |
+
+Voice availability depends on browser capabilities. Translations require further native-speaker review.
+
+## Technology Stack
+
+| Layer | Technology |
+| --- | --- |
+| Application framework | Next.js 15.5.9 |
+| User interface | React 19.1.0 |
+| Language | TypeScript 5.9.3 |
+| Runtime | Node.js 20.9+ |
+| Database (optional) | Supabase / PostgreSQL |
+| AI (optional) | Google Gemini |
+| Voice | Browser speech recognition and synthesis |
+| Testing | Node.js test runner, Playwright Core |
+
+## System Architecture
+
+The following conceptual diagram illustrates the main application boundaries and optional integrations.
+
+```mermaid
+flowchart TD
+    A[Citizen browser] --> B[Next.js application]
+    A -. Optional voice .-> V[Browser speech services]
+    B --> C[Server-side application logic]
+    C --> D[Intent classification]
+    D --> E[Local keyword matching]
+    D -. With consent and configuration .-> F[Gemini API]
+    E --> G[Predefined responses]
+    F --> G
+    G --> B
+    C --> H[Synthetic workflow state]
+    H --> I[In-memory storage]
+    H -. Optional .-> J[Supabase database]
+```
+
+Gemini is limited to intent classification; it does not execute workflow actions or compose unrestricted answers. The application remains responsible for selecting responses and controlling state changes.
+
+## Repository Structure
+
+```text
+nagrikone/
+├── docs/                 # Project documentation
+├── src/                  # Application source
+├── supabase/             # Optional database setup
+│   └── setup.sql
+├── tests/                # Integration tests
+├── .env.example          # Environment configuration template
+├── next.config.mjs       # Next.js configuration
+├── package.json          # Dependencies and scripts
+├── package-lock.json     # Dependency lockfile
+├── tsconfig.json         # TypeScript configuration
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20.9 or newer
+- npm and Git
+- A modern web browser
+- Optional: dedicated Supabase demo project and Gemini API key
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/bishwas480kunal/nagrikone.git
+cd nagrikone
+npm ci
+```
+
+### 2. Start the development server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser. No external service credentials are required for the basic local demonstration.
+
+### 3. Configure optional integrations
+
+Copy `.env.example` to `.env.local` (on Windows, you can copy the file manually).
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | URL of the dedicated demo database project |
+| `SUPABASE_SECRET_KEY` | Server-only database credential |
+| `GEMINI_API_KEY` | Server-only AI service credential |
+| `GEMINI_MODEL` | Optional model selection |
+
+For Supabase, review and execute [`supabase/setup.sql`](supabase/setup.sql) in the SQL editor of a dedicated synthetic-data project. This script initializes the demo schema; it is not a migration system. Configure both database variables together.
+
+Keep credentials out of version control and client-side environment variables. Restart the development server after changing configuration.
+
+### 4. Build and test
+
+```bash
+npm run build
+npm start
+```
+
+With the application server running, open another terminal and execute:
+
+```bash
+npm test
+```
+
+The repository also defines `npm run test:live` for live integration checks. Review its configuration requirements before running it.
+
+## Privacy, Safety and Limitations
+
+- Use fictional information exclusively. The application cannot reliably identify all sensitive inputs.
+- External AI classification and microphone use have separate consent requirements. Browser speech services may process audio externally.
+- Conversation text and audio are not persisted by the application in its demo database.
+- Supabase access is server-side; the demo table is not publicly accessible through RLS policies. A hashed session identifier associates synthetic records with sessions.
+- Consent withdrawal removes the current stored record. Persistent demo records otherwise require manual cleanup; automated retention is not implemented.
+- Incomplete or contradictory inputs are treated as uncertain, not as grounds for rejecting a citizen.
+- The simulated officer interface is not an authenticated government staff portal.
+- Real-world deployment would require verified identities, robust authorization, hardened database policies, request protections, validated scheme rules and authorized integrations.
+
+## Roadmap
+
+Potential future improvements (not implemented or promised):
+
+- [ ] Validate translations and improve accessibility through user testing.
+- [ ] Expand and validate multilingual intent coverage.
+- [ ] Explore offline access and synchronization.
+- [ ] Design production-grade citizen and staff authorization.
+- [ ] Add automated retention and comprehensive security testing.
+- [ ] Evaluate official welfare integrations with appropriate authorization.
+
+## Contributing
+
+Feedback and improvement suggestions are welcome through [GitHub Issues](https://github.com/bishwas480kunal/nagrikone/issues). If proposing changes, keep the synthetic-data boundary intact, avoid committing credentials and include relevant tests.
+
+## License
+
+No license file is currently listed in the repository. Contact the repository owner regarding reuse or distribution permissions.
+
+## Project Credits
+
+**NagrikOne — Code Relay 5.0**  
+Repository maintainer: [@bishwas480kunal](https://github.com/bishwas480kunal)
+
+---
+
+<div align="center">
+
+**Technology for more accessible citizen services.**
+
+If you find this prototype useful, consider starring the repository.
+
+</div>
