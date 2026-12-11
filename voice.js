@@ -26,13 +26,26 @@ export function voiceControls(lang,input,results){
    recognition.onerror=e=>{msg.textContent=e.error==='not-allowed'?words[5]:words[4]};
    try{recognition.start();mic.textContent=words[2];msg.textContent=words[6]}catch{stopVoice();msg.textContent=words[4]}
  };
+ const names={hi:['अभी रोकें','फिर से सुनें'],en:['Pause playback','Resume playback'],bn:['বিরতি দিন','আবার শুনুন'],or:['ବିରତି ଦିଅନ୍ତୁ','ପୁଣି ଶୁଣନ୍ତୁ']}[lang];
+ const stop=document.createElement('button');
+ stop.textContent=words[7];stop.hidden=true;
+ let current=null, paused=false;
+ function reset(){current=null;paused=false;play.textContent=words[3];stop.hidden=true}
+ stop.onclick=()=>{reset();window.speechSynthesis.cancel()};
  play.onclick=()=>{
    const synth=window.speechSynthesis;
    if(!synth){msg.textContent=words[4];return}
-   if(synth.speaking){synth.cancel();play.textContent=words[3];return}
-   const speech=new SpeechSynthesisUtterance(results.innerText);speech.lang=lang+'-IN';
-   speech.onend=()=>play.textContent=words[3];speech.onerror=()=>{play.textContent=words[3];msg.textContent=words[4]};
-   synth.speak(speech);play.textContent=words[7];
+   if(current){
+     if(paused){synth.resume();play.textContent=names[0]}
+     else{synth.pause();play.textContent=names[1]}
+     paused=!paused;
+     return;
+   }
+   const speech=new SpeechSynthesisUtterance(results.innerText);
+   current=speech;speech.lang=lang+'-IN';
+   speech.onend=()=>{if(current===speech)reset()};
+   speech.onerror=()=>{if(current===speech){reset();msg.textContent=words[4]}};
+   play.textContent=names[0];stop.hidden=false;synth.speak(speech);
  };
- row.append(mic,play,msg);return row;
+ row.append(mic,play,stop,msg);return row;
 }
