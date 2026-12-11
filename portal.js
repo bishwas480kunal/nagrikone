@@ -1,6 +1,6 @@
 import {stopVoice, voiceControls} from './voice.js';
 import {copy} from './copy.js';
-import {schemes} from './schemes.js';
+import {schemes, categories, states, labels} from './schemes.js';
 
 const endpoint = 'https://vmwcmscropfrewtqzhkx.supabase.co/functions/v1/citizen-workspace';
 const $ = id => document.getElementById(id);
@@ -93,19 +93,33 @@ function edit(s) {
     drafts=result.drafts;dialog.close();location.hash='drafts';render();message(t.saved);
   }),'solid'));
 }
+const filters = {state:'', category:'', query:''};
+function picker(title, all, options, selected, onchange) {
+  const label=node('label', title, 'search');
+  const select=node('select');
+  select.add(new Option(all,''));
+  for(const [value,text] of options) select.add(new Option(text,value));
+  select.value=selected;
+  select.onchange=()=>onchange(select.value);
+  label.append(select);
+  return label;
+}
 function card(s,mode) {
+  const l=labels[lang];
   const el=node('article');
-  el.append(node('small',t['sector'+s.sector],'category'),node('h2',s.name),
-    node('p',mode==='track'?t['how'+s.sector]:t['desc'+s.sector]));
+  const region=s.state==='IN'?l.national:s.state;
+  el.append(node('small',region+' · '+l[s.cat],'category'),node('h2',s.name));
+  if(mode==='track') el.append(node('p',s.track?t['how'+s.sector]:l.noTracker));
+  else el.append(node('strong',l.eligibility),node('p',s.rule[lang]),link(l.rules,s.source,'source-link'));
   const row=node('div','','actions');
-  if(mode==='track') row.append(link(t.status,s.track,'btn solid'));
-  else row.append(button(t.prepare,()=>edit(s),'solid'),link(t.official,s.site));
+  if(mode==='track') row.append(link(s.track?t.status:t.official,s.track||s.site,'btn solid'));
+  else row.append(link(t.official,s.site,'btn solid'),button(t.prepare,()=>edit(s)));
   if(mode==='drafts'){
     const d=drafts.find(d=>d.scheme===s.id);
     el.append(node('p',t.updated+' · '+new Date(d.updated_at).toLocaleDateString(lang+'-IN'),'muted'));
-    row.append(link(t.status,s.track));
+    if(s.track) row.append(link(t.status,s.track));
   }
-  el.append(row,node('small',t.source+' · '+new URL(mode==='track'?s.track:s.site).hostname,'muted'));
+  el.append(row,node('small',t.source+' · '+new URL(mode==='track'&&s.track?s.track:s.site).hostname,'muted'));
   return el;
 }
 function render() {
@@ -134,16 +148,25 @@ function render() {
     for(const d of drafts){const s=schemes.find(x=>x.id===d.scheme);if(s)content.append(card(s,section))}
   } else {
     const label=node('label',t.search,'search'),input=node('input');
-    input.type='search';label.append(input);
+    input.type='search';input.value=filters.query;label.append(input);
     const results=node('div');results.setAttribute('aria-live','polite');
     function filter(){
       const q=input.value.trim().toLowerCase();
-      const matches=schemes.filter(s=>[s.name,s.keywords,t['sector'+s.sector],t['desc'+s.sector]].join(' ').toLowerCase().includes(q));
-      results.replaceChildren(...matches.map(s=>card(s,section)));
+      filters.query=input.value;
+      const matches=schemes.filter(s=>{
+        if(filters.state && s.state!=='IN' && s.state!==filters.state) return false;
+        if(filters.category && s.cat!==filters.category) return false;
+        return [s.name,s.id,s.state,s.keywords,labels[lang][s.cat],s.rule[lang]].join(' ').toLowerCase().includes(q);
+      });
+      results.replaceChildren(node('p',labels[lang].results+' · '+matches.length),...matches.map(s=>card(s,section)));
+
       if(!matches.length)results.append(node('p',t.empty));
     }
     input.oninput=filter;filter();
-    content.append(label,voiceControls(lang,input,results),results,link(t.more,'https://www.myscheme.gov.in/'));
+    const l=labels[lang], controls=node('div','','filter-grid');
+    controls.append(picker(l.state,l.allStates,states.map(v=>[v,v]),filters.state,v=>{filters.state=v;filter()}),
+      picker(l.category,l.allTopics,categories.map(v=>[v,l[v]]),filters.category,v=>{filters.category=v;filter()}));
+    content.append(label,controls,node('p',l.notice,'muted'),voiceControls(lang,input,results),results,link(t.more,'https://www.myscheme.gov.in/'));
   }
 }
 $('close').onclick=()=>{pendingScheme=null;dialog.close()};
