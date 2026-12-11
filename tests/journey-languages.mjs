@@ -12,7 +12,7 @@ try {
     const nav=name=>page.locator('nav').getByRole('button',{name,exact:true}).click();
     const heading=name=>page.getByRole('heading',{name,exact:true}).waitFor();
     try{
-      await page.goto(process.env.DEMO_URL || 'http://localhost:3111');
+      await page.goto(new URL('/demo',process.env.DEMO_URL || 'http://localhost:3111').href);
       await page.locator('#language').selectOption(lang);
       for(const scenario of ['complete','missing','conflict']){
         await nav(t.journey);
@@ -46,3 +46,4 @@ try {
     }
   }
 }finally{await browser.close()}
+

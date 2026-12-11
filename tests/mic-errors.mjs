@@ -17,7 +17,7 @@ try {
       for(const key of ['SpeechRecognition','webkitSpeechRecognition']) Object.defineProperty(window,key,{value:engine,configurable:true});
     },outcome);
     await page.route('**/api/state',route=>route.fulfill({json:{consent:true,events:[],draft:false,escalated:false}}));
-    await page.goto(process.env.DEMO_URL||'http://127.0.0.1:3111');
+    await page.goto(new URL('/demo',process.env.DEMO_URL||'http://127.0.0.1:3111').href);
     for(const [lang,speak,blocked,unsupported] of cases){
       await page.locator('#language').selectOption(lang);
       await page.getByRole('button',{name:journey[lang].ai,exact:true}).click();
@@ -31,3 +31,4 @@ try {
     await page.close();
   }
 }finally{await browser.close()}
+
