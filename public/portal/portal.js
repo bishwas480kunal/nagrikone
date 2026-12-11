@@ -1,6 +1,6 @@
-import {stopVoice, voiceControls} from './voice.js';
+import {stopVoice, voiceControls} from './voice.js?v=playback';
 import {copy} from './copy.js';
-import {schemes, categories, states, labels} from './schemes.js';
+import {schemes, categories, states, labels} from './schemes.js?v=catalogue';
 
 const endpoint = 'https://vmwcmscropfrewtqzhkx.supabase.co/functions/v1/citizen-workspace';
 const $ = id => document.getElementById(id);
@@ -127,7 +127,6 @@ function render() {
   const section=sections.includes(location.hash.slice(1))?location.hash.slice(1):'discover';
   document.documentElement.lang=lang;
   $('language').value=lang;$('close').textContent=t.close;
-  $('independent').textContent=t.independent;
   $('nav').replaceChildren(...sections.map(id=>{
     const b=button(t[id],()=>location.hash=id,id===section?'active':'');
     if(id===section)b.setAttribute('aria-current','page');return b;
