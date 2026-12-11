@@ -33,13 +33,31 @@ Deno.serve(async req => {
   } catch { return respond({}, 400); }
   if (!input || typeof input !== 'object') return respond({}, 400);
   const create = input.action === 'create';
-  if (create && input.consent !== true) return respond({}, 400);
-  const key = create ? Array.from(crypto.getRandomValues(new Uint8Array(32)),
+  const account = input.action === 'signup' || input.action === 'signin';
+  if ((create || account) && input.consent !== true) return respond({}, 400);
+  const key = (create || account) ? Array.from(crypto.getRandomValues(new Uint8Array(32)),
     n => n.toString(16).padStart(2, '0')).join('') : input.key;
   if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key)) return respond({}, 401);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
-  const hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
+  let hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
   try {
+    if (account) {
+      if (typeof input.username !== 'string' || typeof input.password !== 'string' ||
+          !/^[a-z0-9_]{4,32}$/.test(input.username) || input.password.length < 12 ||
+          new TextEncoder().encode(input.password).length > 72) return respond({},400);
+      const response = await database('rpc/citizen_auth','POST',{
+        p_create:input.action==='signup', p_name:input.username,p_password:input.password,p_token_hash:hash
+      });
+      const outcome=await response.json();
+      if(outcome!=='ok')return respond({},outcome==='unavailable'?409:401);
+      return respond({key});
+    }
+    if (!create) {
+      const sessionQuery='citizen_login_sessions?token_hash=eq.'+hash;
+      if(input.action==='logout'){await database(sessionQuery,'DELETE');return respond({ok:true})}
+      const sessions=await (await database(sessionQuery+'&select=owner_hash&expires_at=gt.'+encodeURIComponent(new Date().toISOString()))).json();
+      if(sessions.length) hash=sessions[0].owner_hash;
+    }
     if (create) {
       await database('citizen_workspaces','POST',{key_hash:hash});
       return respond({key,drafts:[]},201);
