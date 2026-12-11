@@ -210,7 +210,7 @@ If you find this prototype useful, consider starring the repository.
 
 ## Public citizen portal
 
-[Open the citizen portal](https://bishwas480kunal.github.io/nagrikone/). Search agriculture, housing or education schemes in Hindi, English, Bangla or Odia. The status button opens the responsible department’s website. ID numbers, uploaded documents and government credentials belong on that site.
+[Open the citizen portal](https://bishwas480kunal.github.io/nagrikone/). Search central and state schemes by state or union territory, topic and keyword in Hindi, English, Bangla or Odia. The status button opens the responsible department’s website. ID numbers, uploaded documents and government credentials belong on that site.
 
 A citizen can explicitly consent to a private preparation workspace. The workspace issues a random 256-bit login key. Keep it privately to reopen drafts on another device. NagrikOne stores the hash, consent time, scheme selections, two checklist flags and update times. Logging out clears the key from memory. Withdrawing consent deletes the workspace and its drafts. Preparation checklists are not official applications or verification results.
 

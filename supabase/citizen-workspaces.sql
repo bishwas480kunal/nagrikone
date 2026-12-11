@@ -4,7 +4,7 @@ create table public.citizen_workspaces (
 );
 create table public.citizen_drafts (
   owner_hash text not null references public.citizen_workspaces(key_hash) on delete cascade,
-  scheme text not null check (scheme in ('pm-kisan','pmay-u','csss')),
+  scheme text not null check (scheme in ('pm-kisan', 'pmay-u', 'csss', 'pmuy', 'pm-vishwakarma', 'wb-svmcm', 'bihar-pms', 'od-subhadra', 'mh-postmatric', 'delhi-oap')),
   details_read boolean not null default false,
   documents_ready boolean not null default false,
   updated_at timestamptz not null default now(),

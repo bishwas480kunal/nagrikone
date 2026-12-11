@@ -1,5 +1,5 @@
 // Workspace keys are 256-bit bearer credentials. The database only stores their digest.
-const schemes = new Set(['pm-kisan', 'pmay-u', 'csss']);
+const schemes = new Set(['pm-kisan', 'pmay-u', 'csss', 'pmuy', 'pm-vishwakarma', 'wb-svmcm', 'bihar-pms', 'od-subhadra', 'mh-postmatric', 'delhi-oap']);
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
