@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import Assistant from '@/components/assistant/Assistant';
+import examples from '@/locales/examples.json';
 import copy from '@/locales/journey.json';
 import type {State} from '@/lib/demo';
 
@@ -27,6 +28,7 @@ export default function Home(){
   const [confirm,setConfirm] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const t = copy[language];
+  const samples = examples[language];
 
   useEffect(()=>{
     const preferred = localStorage.getItem('haq-language');
@@ -73,14 +75,17 @@ export default function Home(){
     </div></header>
     <div className="layout"><aside><nav>{views.map(key=><button key={key} className={view===key?'active':''} onClick={()=>{setView(key);setConfirm(false)}}>{t[key]}</button>)}</nav></aside>
     <section className="content" ref={panel}><h1>{t[view]}</h1>{failed&&<p role="alert">{t.error}</p>}
+    {view==='journey'&&!state.consent&&<section className="samples"><h2>{samples.title}</h2><p>{samples.hint}</p>
+      {scenarios.map((key,i)=><details key={key}><summary><small>DEMO-00{i+1}</small> {samples[key][0]}</summary><p>{samples[key][1]}</p><p><strong>{samples[key][2]}</strong></p></details>)}
+    </section>}
     {view==='ai'&&state.consent?<Assistant key={language} lang={language} consent aiConsent={!!state.aiConsent} onAIConsent={v=>run('ai-consent',v?'yes':'no')}/>:
     <div className="panel" aria-live="polite">
       {view==='privacy'?<><p>{state.consent?t.on:withdrawn?t.withdrawn:t.off}</p>{state.consent&&<p>{t.erase}</p>}{state.consent&&button(t.withdraw,()=>run('withdraw'))}</>:
        view==='status'||view==='officer'?<><h2>{view==='officer'&&!state.escalated?t.empty:status}</h2>
-         {scenario&&(view==='status'||state.escalated)&&<p>{t[scenario]}</p>}
+         {scenario&&(view==='status'||state.escalated)&&<p><strong>{samples[scenario][0]}</strong><br/>{samples[scenario][1]}</p>}
          <ol>{state.events.map((event,i)=>{const key=events[event as keyof typeof events];return key?<li key={i}>{t[key]}</li>:null})}</ol></>:
-       !state.consent?consent:!scenario?<><h2>{t.pick}</h2>{scenarios.map(key=>button(t[key],()=>run('check',key)))}</>:
-       <><p>{t[scenario]}</p><h2>{status}</h2>{state.result==='review'&&!state.draft&&!state.escalated&&(confirm?<><p>{t.confirm}</p>{button(t.yes,()=>run('draft','confirm'))}{button(t.cancel,()=>setConfirm(false))}</>:button(t.draft,()=>setConfirm(true)))}
+       !state.consent?consent:!scenario?<><h2>{t.pick}</h2>{scenarios.map(key=><div className="sample-choice" key={key}><strong>{samples[key][0]}</strong><p>{samples[key][1]}</p>{button(t[key],()=>run('check',key))}</div>)}</>:
+       <><p><strong>{samples[scenario][0]}</strong><br/>{samples[scenario][1]}</p><h2>{status}</h2>{state.result==='review'&&!state.draft&&!state.escalated&&(confirm?<><p>{t.confirm}</p>{button(t.yes,()=>run('draft','confirm'))}{button(t.cancel,()=>setConfirm(false))}</>:button(t.draft,()=>setConfirm(true)))}
        {!state.escalated&&button(t.refer,()=>run('escalate','confirm'))}{button(t.status,()=>setView('status'))}</>}
     </div>}</section></div></main>
 }
