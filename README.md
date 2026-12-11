@@ -1,4 +1,4 @@
-# HaqSetu AI — Synthetic demo
+# NagrikOne — Synthetic demo
 
 A Next.js welfare-access prototype. **Synthetic data only. Not a government service.** No actual eligibility, document verification, officer notification, approval or submission. Do not enter real personal details.
 

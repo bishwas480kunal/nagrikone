@@ -59,7 +59,7 @@ export default function Home(){
   const status=state.escalated?t.pending:state.draft?t.saved:state.result==='unknown'?t.unknown:state.result?t.review:t.empty;
   const consent=<><p>{t.notice}</p><p>{t.erase}</p>{button(t.allow,()=>run('consent'))}</>;
   return <main lang={language}><div className="demo-banner">{t.demo}</div>
-    <header><strong className="brand">HaqSetu AI</strong><div className="header-actions">
+    <header><strong className="brand">NagrikOne</strong><div className="header-actions">
       {button(t.read,()=>{
         if(!window.speechSynthesis){setFailed(true);return}
         window.speechSynthesis.cancel();
