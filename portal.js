@@ -60,15 +60,43 @@ function showKey() {
     try {await navigator.clipboard.writeText(key);message(t.copied)} catch {message(t.keyHelp)}
   }),button(t.open,afterLogin,'solid'));
 }
-function create() {
-  const consent=check(t.consent);
-  const submit=button(t.create,()=>perform(async()=>{
-    if(!consent.input.checked)return;
-    const result=await request('create',{consent:true});
-    key=result.key;drafts=[];showKey();render();
-  }),'solid');
-  submit.disabled=true;consent.input.onchange=()=>submit.disabled=!consent.input.checked;
-  modal(t.create,node('p',t.keyHelp),consent.label,submit);
+let signedIn=false;
+const accountText={
+ en:['Create account','Sign in','Username','Password','Choose a username (4–32 letters a–z, numbers or underscores) and a password of at least 12 characters (up to 72 bytes). Keep them safe to reopen your drafts.','I agree to use my username to access my private drafts.','This username is unavailable.','Check your username and password. After repeated attempts, wait five minutes.','Save your preparation checklist and sign in on another device to continue.'],
+ hi:['नया खाता बनाएँ','साइन इन करें','यूज़रनेम','पासवर्ड','यूज़रनेम में 4–32 अंग्रेज़ी अक्षर, अंक या अंडरस्कोर रखें। पासवर्ड कम से कम 12 अक्षर (अधिकतम 72 बाइट) रखें। अपने ड्राफ्ट दोबारा खोलने के लिए दोनों सुरक्षित रखें।','मैं अपने निजी ड्राफ्ट खोलने के लिए यूज़रनेम इस्तेमाल करने की अनुमति देता हूँ।','यह यूज़रनेम उपलब्ध नहीं है।','यूज़रनेम और पासवर्ड जाँचें। कई बार कोशिश की है तो पाँच मिनट रुकें।','अपनी तैयारी की सूची सेव करें। दूसरे फ़ोन पर भी साइन इन करके इसे खोलें।'],
+ bn:['নতুন অ্যাকাউন্ট খুলুন','সাইন ইন করুন','ব্যবহারকারীর নাম','পাসওয়ার্ড','নামে ৪–৩২টি ইংরেজি অক্ষর, সংখ্যা বা আন্ডারস্কোর দিন। পাসওয়ার্ড অন্তত ১২ অক্ষর (সর্বোচ্চ ৭২ বাইট)। দুটিই নিরাপদে রাখুন।','আমার ব্যক্তিগত খসড়া খুলতে ব্যবহারকারীর নাম ব্যবহারে সম্মত।','এই নামটি পাওয়া যাচ্ছে না।','নাম ও পাসওয়ার্ড দেখুন। একাধিক বার চেষ্টা করলে পাঁচ মিনিট অপেক্ষা করুন।','প্রস্তুতির তালিকা সংরক্ষণ করুন। অন্য ফোনে সাইন ইন করে আবার খুলুন।'],
+ or:['ନୂଆ ଖାତା ଖୋଲନ୍ତୁ','ସାଇନ୍ ଇନ୍ କରନ୍ତୁ','ୟୁଜରନେମ୍','ପାସୱାର୍ଡ','ନାମରେ ୪–୩୨ଟି ଇଂରାଜୀ ଅକ୍ଷର, ଅଙ୍କ ବା ଅଣ୍ଡରସ୍କୋର ରଖନ୍ତୁ। ପାସୱାର୍ଡ ଅତିକମରେ ୧୨ ଅକ୍ଷର (ସର୍ବାଧିକ ୭୨ ବାଇଟ୍)। ଉଭୟ ସୁରକ୍ଷିତ ରଖନ୍ତୁ।','ନିଜ ଚିଠା ଖୋଲିବାକୁ ୟୁଜରନେମ୍ ବ୍ୟବହାର ପାଇଁ ସମ୍ମତି ଦେଉଛି।','ଏହି ନାମ ଉପଲବ୍ଧ ନାହିଁ।','ନାମ ଓ ପାସୱାର୍ଡ ଯାଞ୍ଚ କରନ୍ତୁ। ବାରମ୍ବାର ଚେଷ୍ଟା କରିଥିଲେ ପାଞ୍ଚ ମିନିଟ୍ ଅପେକ୍ଷା କରନ୍ତୁ।','ପ୍ରସ୍ତୁତି ତାଲିକା ସଞ୍ଚୟ କରନ୍ତୁ। ଅନ୍ୟ ଫୋନରେ ସାଇନ୍ ଇନ୍ କରି ଖୋଲନ୍ତୁ।']
+};
+function entryButtons(){
+ const words=accountText[lang];
+ return [button(words[0],()=>credentials(true),'solid'),' ',button(words[1],()=>credentials(false)),' ',button(t.login,login)];
+}
+function credentials(register){
+ const words=accountText[lang], title=words[register?0:1];
+ const consent=check(words[5]+' '+t.consent),form=node('form','','credentials');
+ const name=node('input'),password=node('input');
+ name.autocomplete='username';name.pattern='[a-zA-Z0-9_]{4,32}';name.maxLength=32;name.required=true;
+ password.type='password';password.autocomplete=register?'new-password':'current-password';password.minLength=12;password.maxLength=72;password.required=true;
+ const nameLabel=node('label',words[2]),passLabel=node('label',words[3]);
+ nameLabel.append(name);passLabel.append(password);
+ const submit=node('button',title,'solid');submit.type='submit';
+ const fields=node('fieldset');fields.disabled=true;fields.append(nameLabel,passLabel,submit);
+ consent.input.onchange=()=>fields.disabled=!consent.input.checked;
+ form.append(consent.label,fields);
+ form.onsubmit=e=>{
+   e.preventDefault();
+   if(!consent.input.checked)return;
+   if(new TextEncoder().encode(password.value).length>72){message(words[4]);return}
+   perform(async()=>{
+     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+       body:JSON.stringify({action:register?'signup':'signin',consent:true,username:name.value.toLowerCase(),password:password.value})});
+     if(!res.ok){message(res.status===409?words[6]:res.status===401?words[7]:t.error);return}
+     const session=await res.json();
+     const saved=await request('list',{key:session.key});
+     key=session.key;signedIn=true;drafts=saved.drafts;password.value='';afterLogin();
+   });
+ };
+ modal(title,node('p',register?words[4]:words[8]),form);
 }
 function login() {
   const input=node('input');input.type='password';input.autocomplete='off';
@@ -78,14 +106,14 @@ function login() {
   const submit=button(t.login,()=>perform(async()=>{
     if(!consent.input.checked)return;
     const entered=input.value.trim().toLowerCase();
-    const result=await request('list',{key:entered});key=entered;drafts=result.drafts;
+    const result=await request('list',{key:entered});key=entered;signedIn=false;drafts=result.drafts;
     afterLogin();
   }),'solid');
   submit.disabled=true;consent.input.onchange=()=>submit.disabled=!consent.input.checked;
   modal(t.login,label,input,consent.label,submit);
 }
 function edit(s) {
-  if(!key){pendingScheme=s;modal(t.prepare,node('p',t.draftIntro),button(t.create,create,'solid'),button(t.login,login));return}
+  if(!key){pendingScheme=s;modal(t.prepare,node('p',accountText[lang][8]),...entryButtons());return}
   const previous=drafts.find(d=>d.scheme===s.id);
   const read=check(t.read,previous?.details_read),docs=check(t.docs,previous?.documents_ready);
   modal(s.name,link(t.official,s.site),read.label,docs.label,button(t.save,()=>perform(async()=>{
@@ -131,15 +159,16 @@ function render() {
     const b=button(t[id],()=>location.hash=id,id===section?'active':'');
     if(id===section)b.setAttribute('aria-current','page');return b;
   }));
-  $('title').textContent=t[section];$('intro').textContent=t[section==='drafts'?'draftIntro':section+'Intro'];
+  $('title').textContent=t[section];$('intro').textContent=section==='drafts'?accountText[lang][8]:t[section+'Intro'];
   const content=$('content');content.replaceChildren();
   if(section==='drafts') {
     const account=node('div','','account');
-    if(!key)account.append(button(t.create,create,'solid'),' ',button(t.login,login));
+    if(!key)account.append(...entryButtons());
     else {
-      account.append(button(t.key,showKey),' ',button(t.logout,()=>{key='';drafts=[];pendingScheme=null;render()}),' ',
+      if(!signedIn)account.append(button(t.key,showKey),' ');
+      account.append(button(t.logout,()=>perform(async()=>{if(signedIn)await request('logout');key='';signedIn=false;drafts=[];pendingScheme=null;render()})),' ',
         button(t.withdraw,()=>modal(t.withdraw,node('p',t.deleteHelp),button(t.withdraw,()=>perform(async()=>{
-          await request('withdraw');key='';drafts=[];pendingScheme=null;dialog.close();render();message(t.done);
+          await request('withdraw');key='';signedIn=false;drafts=[];pendingScheme=null;dialog.close();render();message(t.done);
         })))));
       if(!drafts.length)account.append(node('p',t.none));
     }
