@@ -1,3 +1,4 @@
+import {stopVoice, voiceControls} from './voice.js';
 import {copy} from './copy.js';
 import {schemes} from './schemes.js';
 
@@ -108,6 +109,7 @@ function card(s,mode) {
   return el;
 }
 function render() {
+  stopVoice();
   const section=sections.includes(location.hash.slice(1))?location.hash.slice(1):'discover';
   document.documentElement.lang=lang;
   $('language').value=lang;$('close').textContent=t.close;
@@ -141,7 +143,7 @@ function render() {
       if(!matches.length)results.append(node('p',t.empty));
     }
     input.oninput=filter;filter();
-    content.append(label,results,link(t.more,'https://www.myscheme.gov.in/'));
+    content.append(label,voiceControls(lang,input,results),results,link(t.more,'https://www.myscheme.gov.in/'));
   }
 }
 $('close').onclick=()=>{pendingScheme=null;dialog.close()};
