@@ -1,0 +1,7 @@
+# Architecture and safety
+
+Next.js serves a synthetic citizen journey, same-session officer demo and multilingual assistant. The state API is the only path for eligibility-demo checks, drafts and escalations. AI only classifies question intent; the server maps its label to fixed localized answers and never executes an action. An unrecognized or unavailable model yields a safe local fallback. Model input is untrusted. User voice is not sent to the application backend; browser recognition can use a third-party service after separate opt-in. Transcript submission is explicit.
+
+Storage is in-memory by default. When both Supabase URL and server secret are configured, the backend stores a hash of the random session token and synthetic state in `haqsetu_demo_sessions`. Public access is revoked and RLS has no public policies; the server secret bypasses RLS and remains server-side. No chat or audio is persisted by the application. Consent withdrawal deletes the row, errors fail closed, and durable records do not expire automatically. This is a demonstration, not secure identity or production authorization. Do not use actual citizen data.
+
+Do not reuse the demo schema for real users. Production requires proper authenticated identity, per-user authorization and RLS, staff controls, retention and deletion policies, audited actions, rate limits, privacy review, verified rules and official integrations. Translation quality and voice support must be validated with speakers and devices.

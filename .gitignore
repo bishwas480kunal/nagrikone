@@ -1,0 +1,9 @@
+node_modules
+.next
+.env*
+!.env.example
+
+/submission/
+/PROJECT_STATUS.md
+*.zip
+*.tsbuildinfo
