@@ -227,3 +227,7 @@ My drafts shows saved schemes, pending/complete checklist counts, per-draft prog
 Browser regression: `node tests/dashboard.e2e.cjs [portal URL]` uses mocked API replies and synthetic drafts, including edit/save, filters, logout, empty state and mobile widths. It does not access real citizen accounts.
 
 SMTP work is currently paused at the user's request. Gmail SMTP rejected authentication with 535; public email delivery is not verified. Do not treat signup success wording as proof of delivery.
+
+## Scheme detail pages
+
+All 10 catalogue schemes have a shareable `#scheme/<id>` route with the existing four-language eligibility summary, official rules/source, application steps, department status link and preparation action. No additional eligibility or benefit claims were added. Exact scheme-specific document lists are not yet verified and are clearly marked as such, with official-source links. Pages work without an account; saving preparation still requires account consent. Tests: `node tests/scheme-details.e2e.cjs [portal URL]`.
