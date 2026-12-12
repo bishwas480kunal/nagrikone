@@ -133,10 +133,10 @@ export const catalogue = [
     "apply": "https://edistrict.delhigovt.nic.in/",
     "source": "https://edistrict.delhigovt.nic.in/Public/ViewUploadScanDocumentTemplate?q=6DMr0k3GU8wRF4s64MWnbkyMfPXWeAPjVsrdkbZAIEA%3D",
     "rule": {
-      "en": "Age 60+, Delhi resident for at least five years and annual family income below ₹1 lakh. Additional pension and vacancy rules apply. Select Social Welfare on e-District.",
-      "hi": "60+ उम्र, दिल्ली में कम से कम पाँच वर्ष का निवास और सालाना पारिवारिक आय ₹1 लाख से कम। पेंशन और रिक्ति की अन्य शर्तें लागू हैं। ई-डिस्ट्रिक्ट में समाज कल्याण विभाग चुनें।",
-      "bn": "বয়স ৬০+, দিল্লিতে অন্তত পাঁচ বছর বসবাস ও বার্ষিক পারিবারিক আয় ₹১ লক্ষের কম। পেনশন ও শূন্যস্থানের শর্ত প্রযোজ্য। ই-ডিস্ট্রিক্টে সমাজকল্যাণ বাছুন।",
-      "or": "ବୟସ ୬୦+, ଦିଲ୍ଲୀରେ ଅତିକମରେ ପାଞ୍ଚ ବର୍ଷ ବାସ ଓ ବାର୍ଷିକ ପରିବାର ଆୟ ₹୧ ଲକ୍ଷରୁ କମ୍। ପେନସନ ଓ ଖାଲି ସ୍ଥାନ ସର୍ତ୍ତ ଲାଗୁ ହୁଏ। ଇ-ଡିଷ୍ଟ୍ରିକ୍ଟରେ ସମାଜ କଲ୍ୟାଣ ବାଛନ୍ତୁ।"
+      "en": "Age 60+, with at least five years of Delhi residence. Income and other pension conditions apply; confirm the income boundary with the department. Select Social Welfare on e-District.",
+      "hi": "उम्र 60+ और दिल्ली में कम से कम पाँच वर्ष का निवास। आय और अन्य पेंशन की शर्तें हैं; आय सीमा की विभाग से पुष्टि करें। ई-डिस्ट्रिक्ट में समाज कल्याण विभाग चुनें।",
+      "bn": "বয়স ৬০+, দিল্লিতে অন্তত পাঁচ বছর বসবাস। আয় ও অন্য পেনশনের শর্ত আছে; আয়ের সীমা দপ্তরে নিশ্চিত করুন। ই-ডিস্ট্রিক্টে সমাজকল্যাণ বাছুন।",
+      "or": "ବୟସ ୬୦+, ଦିଲ୍ଲୀରେ ଅତିକମରେ ପାଞ୍ଚ ବର୍ଷ ବାସ। ଆୟ ଓ ଅନ୍ୟ ପେନସନ ସର୍ତ୍ତ ଅଛି; ଆୟ ସୀମା ବିଭାଗରେ ନିଶ୍ଚିତ କରନ୍ତୁ। ଇ-ଡିଷ୍ଟ୍ରିକ୍ଟରେ ସମାଜ କଲ୍ୟାଣ ବାଛନ୍ତୁ।"
     }
   }
 ];
