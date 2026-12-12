@@ -219,3 +219,11 @@ The public client is in `public/portal`, the server endpoint is in `supabase/fun
 My drafts now supports Supabase email verification, password sign-in and password recovery. Existing username accounts and private login keys remain separate and accessible. Email sessions survive refresh in the same tab; a separate unchecked option enables persistence across browser restarts on private devices. Logout revokes sessions, and withdrawal deletes the email account and its preparation workspace. The Edge Function validates the user and the live server session on every email-authenticated request. Apply `citizen-email-auth.sql` after the existing workspace/login schemas.
 
 Email delivery is **not production-ready yet**: the project still uses Supabase's restricted default mail sender. A custom SMTP provider and authorized sender must be configured before opening public signup/recovery. The production Site URL and exact redirect allowlist are configured. See [email authentication setup](docs/email-auth.md) for release requirements and test limits.
+
+## Citizen preparation dashboard
+
+My drafts shows saved schemes, pending/complete checklist counts, per-draft progress, the next preparation step and official apply/status links in Hindi, English, Bangla and Odia. A completed checklist is self-reported preparation, not verified eligibility or a submitted application. No government status is inferred. The dashboard adds no personal-data fields or backend schema changes.
+
+Browser regression: `node tests/dashboard.e2e.cjs [portal URL]` uses mocked API replies and synthetic drafts, including edit/save, filters, logout, empty state and mobile widths. It does not access real citizen accounts.
+
+SMTP work is currently paused at the user's request. Gmail SMTP rejected authentication with 535; public email delivery is not verified. Do not treat signup success wording as proof of delivery.

@@ -1,3 +1,4 @@
+import {dashboardCopy} from './dashboard-copy.js';
 import {auth,remember,hasSession,accessToken,clearEmailSession,redirectTo,onSessionEnd,discardSession} from './email-auth.js';
 import {emailCopy} from './email-copy.js';
 import {stopVoice, voiceControls} from './voice.js?v=playback';
@@ -190,7 +191,7 @@ function edit(s) {
   if(!key){pendingScheme=s;modal(t.prepare,node('p',accountText[lang][8]),...entryButtons());return}
   const previous=drafts.find(d=>d.scheme===s.id);
   const read=check(t.read,previous?.details_read),docs=check(t.docs,previous?.documents_ready);
-  modal(s.name,link(t.official,s.site),read.label,docs.label,button(t.save,()=>perform(async()=>{
+  modal(s.name,node('p',dashboardCopy[lang].notice,'muted'),link(t.official,s.site),read.label,docs.label,button(t.save,()=>perform(async()=>{
     const result=await request('save',{scheme:s.id,details_read:read.input.checked,documents_ready:docs.input.checked});
     drafts=result.drafts;dialog.close();location.hash='drafts';render();message(t.saved);
   }),'solid'));
@@ -206,7 +207,47 @@ function picker(title, all, options, selected, onchange) {
   label.append(select);
   return label;
 }
+function draftCard(s){
+ const w=dashboardCopy[lang],d=drafts.find(x=>x.scheme===s.id),el=node('article','','draft-card');
+ const completed=Number(d.details_read)+Number(d.documents_ready);
+ el.append(node('small',s.state==='IN'?labels[lang].national:s.state,'category'),node('h2',s.name),node('span',completed===2?w.ready:w.pending,'draft-badge'));
+ const progress=node('progress');progress.max=2;progress.value=completed;progress.setAttribute('aria-label',w.progress);
+ el.append(node('p',w.progress+' · '+completed+'/2'),progress);
+ const steps=node('ul','','draft-steps');
+ for(const [text,done] of [[w.rules,d.details_read],[w.documents,d.documents_ready]]){
+  const li=node('li');li.append(node('strong',(done?'✓ '+w.done:'○ '+w.todo)+' — '),text);steps.append(li);
+ }
+ el.append(steps,node('h3',w.next),node('p',!d.details_read?w.readNext:!d.documents_ready?w.docsNext:w.applyNext));
+ const actions=node('div','','actions');actions.append(button(completed===2?w.review:w.edit,()=>edit(s),'solid'),link(w.official,s.site));
+ el.append(actions,node('p',w.statusHelp,'muted'),link(s.track?w.status:w.portal,s.track||s.site));
+ const time=node('time',new Date(d.updated_at).toLocaleString(lang+'-IN'));time.dateTime=d.updated_at;
+ const saved=node('p',t.updated+' · ','muted');saved.append(time);el.append(saved);
+ return el;
+}
+function dashboard(content){
+ const w=dashboardCopy[lang];
+ if(!key){
+  if(!restoring){const guide=node('article');guide.append(node('h2',w.guideTitle),node('p',w.guide),button(t.track,()=>location.hash='track'));content.append(guide)}
+  return;
+ }
+ const ready=drafts.filter(d=>d.details_read && d.documents_ready).length;
+ const summary=node('section','','dashboard-summary');summary.setAttribute('aria-label',w.title);
+ for(const [label,value] of [[w.saved,drafts.length],[w.pending,drafts.length-ready],[w.ready,ready]]){
+  const metric=node('div','','metric');metric.append(node('strong',String(value)),node('span',label));summary.append(metric);
+ }
+ content.append(node('h2',w.title),summary,node('p',w.notice,'dashboard-notice'));
+ if(!drafts.length){const empty=node('article');empty.append(node('h2',w.emptyTitle),node('p',w.emptyHelp),button(t.discover,()=>location.hash='discover','solid'));content.append(empty);return}
+ const results=node('div');results.setAttribute('aria-live','polite');
+ function display(value){
+  const visible=drafts.filter(d=>!value||(value==='ready'?(d.details_read&&d.documents_ready):!(d.details_read&&d.documents_ready)));
+  results.replaceChildren(...visible.map(d=>schemes.find(s=>s.id===d.scheme)).filter(Boolean).map(draftCard));
+  if(!visible.length)results.append(node('p',w.noMatches));
+ }
+ content.append(picker(w.filter,w.all,[['pending',w.pending],['ready',w.ready]],'',display),results,button(w.add,()=>location.hash='discover'));
+ display('');
+}
 function card(s,mode) {
+  if(mode==='drafts')return draftCard(s);
   const l=labels[lang];
   const el=node('article');
   const region=s.state==='IN'?l.national:s.state;
@@ -233,7 +274,7 @@ function render() {
     const b=button(t[id],()=>location.hash=id,id===section?'active':'');
     if(id===section)b.setAttribute('aria-current','page');return b;
   }));
-  $('title').textContent=t[section];$('intro').textContent=section==='drafts'?accountText[lang][8]:t[section+'Intro'];
+  $('title').textContent=t[section];$('intro').textContent=section==='drafts'?dashboardCopy[lang].intro:t[section+'Intro'];
   const content=$('content');content.replaceChildren();
   if(section==='drafts') {
     const account=node('div','','account');
@@ -248,7 +289,7 @@ function render() {
       if(!drafts.length)account.append(node('p',t.none));
     }
     content.append(account);
-    for(const d of drafts){const s=schemes.find(x=>x.id===d.scheme);if(s)content.append(card(s,section))}
+    dashboard(content);
   } else {
     const label=node('label',t.search,'search'),input=node('input');
     input.type='search';input.value=filters.query;label.append(input);
