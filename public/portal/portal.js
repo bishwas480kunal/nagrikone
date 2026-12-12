@@ -126,7 +126,7 @@ function emailForm(mode){
  if(mode==='signin')navigation.append(button(w.signup,()=>emailForm('signup')),button(w.forgot,()=>emailForm('reset')),button(w.resend,()=>emailForm('resend')));
  else navigation.append(button(w.signin,()=>emailForm('signin')));
  modal(w[mode],node('p',authUI[mode][lang],'auth-intro'),...(mode!=='signin'?[node('p',authUI.delivery[lang],'auth-delivery')]:[]),form,navigation);
- dialog.classList.add('auth-dialog');form.dataset.mode=mode;consent.input.focus();
+ dialog.classList.add('auth-dialog');form.dataset.mode=mode;consent.input.focus({preventScroll:true});dialog.scrollTop=0;
 }
 async function openEmailWorkspace(consent=false){
  emailMode=true;
