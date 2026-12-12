@@ -1,3 +1,5 @@
+import {auth,remember,hasSession,accessToken,clearEmailSession,redirectTo,onSessionEnd,discardSession} from './email-auth.js';
+import {emailCopy} from './email-copy.js';
 import {stopVoice, voiceControls} from './voice.js?v=playback';
 import {copy} from './copy.js';
 import {schemes, categories, states, labels} from './schemes.js?v=catalogue';
@@ -38,9 +40,10 @@ function modal(title,...children) {
   if (!dialog.open) dialog.showModal();
 }
 async function request(action,payload={}) {
+  const token = emailMode ? await accessToken() : null;
   const res = await fetch(endpoint,{method:'POST',cache:'no-store',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key,...payload})});
-  if (!res.ok) throw Error(res.status===401?t.invalid:t.error);
+    headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,key,...payload})});
+  if (!res.ok){if(res.status===401 && emailMode){discardSession();emailMode=false;key='';signedIn=false;drafts=[];render()}throw Error(res.status===401?t.invalid:t.error)}
   return res.json();
 }
 async function perform(task) {
@@ -60,7 +63,11 @@ function showKey() {
     try {await navigator.clipboard.writeText(key);message(t.copied)} catch {message(t.keyHelp)}
   }),button(t.open,afterLogin,'solid'));
 }
-let signedIn=false;
+let signedIn=false,emailMode=false;
+let restoring=false,restoreFailed=false;
+onSessionEnd(()=>{if(emailMode){emailMode=false;key='';signedIn=false;drafts=[];pendingScheme=null;render()}});
+const recoveryLink=new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
+const authCallback=location.hash.includes('access_token=') || location.hash.includes('error=');
 const accountText={
  en:['Create account','Sign in','Username','Password','Choose a username (4–32 letters a–z, numbers or underscores) and a password of at least 12 characters (up to 72 bytes). Keep them safe to reopen your drafts.','I agree to use my username to access my private drafts.','This username is unavailable.','Check your username and password. After repeated attempts, wait five minutes.','Save your preparation checklist and sign in on another device to continue.'],
  hi:['नया खाता बनाएँ','साइन इन करें','यूज़रनेम','पासवर्ड','यूज़रनेम में 4–32 अंग्रेज़ी अक्षर, अंक या अंडरस्कोर रखें। पासवर्ड कम से कम 12 अक्षर (अधिकतम 72 बाइट) रखें। अपने ड्राफ्ट दोबारा खोलने के लिए दोनों सुरक्षित रखें।','मैं अपने निजी ड्राफ्ट खोलने के लिए यूज़रनेम इस्तेमाल करने की अनुमति देता हूँ।','यह यूज़रनेम उपलब्ध नहीं है।','यूज़रनेम और पासवर्ड जाँचें। कई बार कोशिश की है तो पाँच मिनट रुकें।','अपनी तैयारी की सूची सेव करें। दूसरे फ़ोन पर भी साइन इन करके इसे खोलें।'],
@@ -68,8 +75,75 @@ const accountText={
  or:['ନୂଆ ଖାତା ଖୋଲନ୍ତୁ','ସାଇନ୍ ଇନ୍ କରନ୍ତୁ','ୟୁଜରନେମ୍','ପାସୱାର୍ଡ','ନାମରେ ୪–୩୨ଟି ଇଂରାଜୀ ଅକ୍ଷର, ଅଙ୍କ ବା ଅଣ୍ଡରସ୍କୋର ରଖନ୍ତୁ। ପାସୱାର୍ଡ ଅତିକମରେ ୧୨ ଅକ୍ଷର (ସର୍ବାଧିକ ୭୨ ବାଇଟ୍)। ଉଭୟ ସୁରକ୍ଷିତ ରଖନ୍ତୁ।','ନିଜ ଚିଠା ଖୋଲିବାକୁ ୟୁଜରନେମ୍ ବ୍ୟବହାର ପାଇଁ ସମ୍ମତି ଦେଉଛି।','ଏହି ନାମ ଉପଲବ୍ଧ ନାହିଁ।','ନାମ ଓ ପାସୱାର୍ଡ ଯାଞ୍ଚ କରନ୍ତୁ। ବାରମ୍ବାର ଚେଷ୍ଟା କରିଥିଲେ ପାଞ୍ଚ ମିନିଟ୍ ଅପେକ୍ଷା କରନ୍ତୁ।','ପ୍ରସ୍ତୁତି ତାଲିକା ସଞ୍ଚୟ କରନ୍ତୁ। ଅନ୍ୟ ଫୋନରେ ସାଇନ୍ ଇନ୍ କରି ଖୋଲନ୍ତୁ।']
 };
 function entryButtons(){
- const words=accountText[lang];
- return [button(words[0],()=>credentials(true),'solid'),' ',button(words[1],()=>credentials(false)),' ',button(t.login,login)];
+ const w=emailCopy[lang];
+ return [button(w.signup,()=>emailForm('signup'),'solid'),' ',button(w.signin,()=>emailForm('signin')),' ',button(w.legacy,()=>credentials(false)),' ',button(t.login,login)];
+}
+function emailForm(mode){
+ const w=emailCopy[lang], form=node('form','','credentials');
+ const consent=check(w.consent), fields=node('fieldset');fields.disabled=true;
+ const email=node('input');email.type='email';email.required=true;email.autocomplete='email';email.maxLength=254;
+ const label=node('label',w.email);label.append(email);fields.append(label);
+ const password=node('input');password.type='password';password.autocomplete=mode==='signup'?'new-password':'current-password';password.minLength=12;password.maxLength=128;password.required=true;
+ const confirm=node('input');confirm.type='password';confirm.autocomplete='new-password';confirm.required=true;confirm.maxLength=128;
+ const stay=check(w.remember);
+ if(mode==='signup'||mode==='signin'){
+  const pl=node('label',w.password);pl.append(password);fields.append(pl);
+  if(mode==='signup'){const cl=node('label',w.confirm);cl.append(confirm);fields.append(cl)}
+  fields.append(stay.label);
+ }
+ const submit=node('button',w[mode],'solid');submit.type='submit';fields.append(submit);
+ consent.input.onchange=()=>fields.disabled=!consent.input.checked;
+ form.append(consent.label,fields);
+ form.onsubmit=e=>{e.preventDefault();if(!consent.input.checked)return;
+  if(mode==='signup' && password.value!==confirm.value){message(w.mismatch);return}
+  perform(async()=>{try{
+   remember(stay.input.checked);
+   const a=auth();let result;
+   if(mode==='signup')result=await a.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:redirectTo}});
+   if(mode==='signin')result=await a.signInWithPassword({email:email.value.trim(),password:password.value});
+   if(mode==='reset')result=await a.resetPasswordForEmail(email.value.trim(),{redirectTo});
+   if(mode==='resend')result=await a.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:redirectTo}});
+   if(result.error){message(w.error);return}
+   password.value='';confirm.value='';
+   if(mode==='signin'){await openEmailWorkspace(true);afterLogin()}
+   else message(w.sent);
+  }catch{message(w.error)}});
+ };
+ modal(w[mode],node('p',w.help),...(mode!=='signin'?[node('p',w.delivery,'muted')]:[]),form,...(mode==='signin'?[button(w.forgot,()=>emailForm('reset')),button(w.resend,()=>emailForm('resend'))]:[]));
+}
+async function openEmailWorkspace(consent=false){
+ emailMode=true;
+ try{const result=await request(consent?'email-open':'list',consent?{consent:true}:{});key='email';signedIn=true;drafts=result.drafts}
+ catch(error){emailMode=false;key='';signedIn=false;drafts=[];throw error}
+}
+function newPasswordForm(){
+ const w=emailCopy[lang];sessionStorage.setItem('nagrikone-recovery','yes');
+ const form=node('form','','credentials'),password=node('input'),confirm=node('input');
+ for(const input of [password,confirm]){input.type='password';input.autocomplete='new-password';input.minLength=12;input.maxLength=128;input.required=true}
+ const pl=node('label',w.password),cl=node('label',w.confirm);pl.append(password);cl.append(confirm);
+ const submit=node('button',w.save,'solid');submit.type='submit';form.append(pl,cl,submit);
+ form.onsubmit=e=>{e.preventDefault();if(password.value!==confirm.value){message(w.mismatch);return}
+ perform(async()=>{try{
+  const {error}=await auth().updateUser({password:password.value});if(error){message(w.error);return}
+  await clearEmailSession();emailMode=false;key='';signedIn=false;drafts=[];password.value='';confirm.value='';dialog.close();render();message(w.changed);
+ }catch{message(w.error)}})};
+ modal(w.newPassword,form);
+}
+async function restoreEmail(){
+ restoring=true;restoreFailed=false;render();
+ try{
+  const {data,error}=await auth().getSession();
+  if(error)throw error;
+  if(recoveryLink || sessionStorage.getItem('nagrikone-recovery')==='yes'){
+   if(!data.session)throw Error('expired');
+   newPasswordForm();return;
+  }
+  if(data.session){
+   // Callback confirms previously granted signup consent; normal refresh never creates a workspace.
+   await openEmailWorkspace(authCallback);location.hash='drafts';
+  }
+ }catch{restoreFailed=true;message(authCallback?emailCopy[lang].expired:emailCopy[lang].error)}
+ finally{restoring=false;render()}
 }
 function credentials(register){
  const words=accountText[lang], title=words[register?0:1];
@@ -163,12 +237,13 @@ function render() {
   const content=$('content');content.replaceChildren();
   if(section==='drafts') {
     const account=node('div','','account');
-    if(!key)account.append(...entryButtons());
+    if(restoring)account.append(node('p',emailCopy[lang].loading));
+    else if(!key){account.append(...entryButtons());if(restoreFailed)account.append(button(emailCopy[lang].retry,restoreEmail))}
     else {
       if(!signedIn)account.append(button(t.key,showKey),' ');
-      account.append(button(t.logout,()=>perform(async()=>{if(signedIn)await request('logout');key='';signedIn=false;drafts=[];pendingScheme=null;render()})),' ',
+      account.append(button(t.logout,()=>perform(async()=>{if(emailMode)await clearEmailSession();else if(signedIn)await request('logout');emailMode=false;key='';signedIn=false;drafts=[];pendingScheme=null;render()})),' ',
         button(t.withdraw,()=>modal(t.withdraw,node('p',t.deleteHelp),button(t.withdraw,()=>perform(async()=>{
-          await request('withdraw');key='';signedIn=false;drafts=[];pendingScheme=null;dialog.close();render();message(t.done);
+          await request('withdraw');if(emailMode)await clearEmailSession();emailMode=false;key='';signedIn=false;drafts=[];pendingScheme=null;dialog.close();render();message(t.done);
         })))));
       if(!drafts.length)account.append(node('p',t.none));
     }
@@ -200,5 +275,7 @@ function render() {
 $('close').onclick=()=>{pendingScheme=null;dialog.close()};
 dialog.oncancel=()=>{pendingScheme=null};
 $('language').onchange=e=>{lang=e.target.value;t=copy[lang];localStorage.setItem('nagrikone-language',lang);$('notice').textContent='';render()};
-window.addEventListener('hashchange',()=>{render()});
+window.addEventListener('hashchange',()=>{if(location.hash.includes('access_token=')){location.reload();return}render()});
 render();
+
+if(hasSession() || authCallback)restoreEmail();
