@@ -1,3 +1,4 @@
+import {detailCopy} from './detail-copy.js';
 import {dashboardCopy} from './dashboard-copy.js';
 import {auth,remember,hasSession,accessToken,clearEmailSession,redirectTo,onSessionEnd,discardSession} from './email-auth.js';
 import {emailCopy} from './email-copy.js';
@@ -218,7 +219,7 @@ function draftCard(s){
   const li=node('li');li.append(node('strong',(done?'✓ '+w.done:'○ '+w.todo)+' — '),text);steps.append(li);
  }
  el.append(steps,node('h3',w.next),node('p',!d.details_read?w.readNext:!d.documents_ready?w.docsNext:w.applyNext));
- const actions=node('div','','actions');actions.append(button(completed===2?w.review:w.edit,()=>edit(s),'solid'),link(w.official,s.site));
+ const actions=node('div','','actions');actions.append(detailLink(s),button(completed===2?w.review:w.edit,()=>edit(s),'solid'),link(w.official,s.site));
  el.append(actions,node('p',w.statusHelp,'muted'),link(s.track?w.status:w.portal,s.track||s.site));
  const time=node('time',new Date(d.updated_at).toLocaleString(lang+'-IN'));time.dateTime=d.updated_at;
  const saved=node('p',t.updated+' · ','muted');saved.append(time);el.append(saved);
@@ -255,6 +256,7 @@ function card(s,mode) {
   if(mode==='track') el.append(node('p',s.track?t['how'+s.sector]:l.noTracker));
   else el.append(node('strong',l.eligibility),node('p',s.rule[lang]),link(l.rules,s.source,'source-link'));
   const row=node('div','','actions');
+  row.append(detailLink(s));
   if(mode==='track') row.append(link(s.track?t.status:t.official,s.track||s.site,'btn solid'));
   else row.append(link(t.official,s.site,'btn solid'),button(t.prepare,()=>edit(s)));
   if(mode==='drafts'){
@@ -264,6 +266,22 @@ function card(s,mode) {
   }
   el.append(row,node('small',t.source+' · '+new URL(mode==='track'&&s.track?s.track:s.site).hostname,'muted'));
   return el;
+}
+function detailLink(s){const a=node('a',detailCopy[lang].view,'btn');a.href='#scheme/'+s.id;return a}
+function schemeDetail(content,id){
+ const w=detailCopy[lang],s=schemes.find(x=>x.id===id);
+ content.append(button(w.back,()=>location.hash='discover'));
+ if(!s){$('title').textContent=w.missing;$('intro').textContent='';return}
+ $('title').textContent=s.name;$('intro').textContent=w.intro;
+ document.title=s.name+' | NagrikOne';
+ const top=node('div','','actions');top.append(button(t.prepare,()=>edit(s),'solid'),button(w.share,async()=>{try{await navigator.clipboard.writeText(location.href);message(w.copied)}catch{message(t.error)}}));content.append(top);
+ function panel(title,...children){const el=node('article','','scheme-detail');el.append(node('h2',title),...children);content.append(el)}
+ panel(w.eligibility,node('small',(s.state==='IN'?labels[lang].national:s.state)+' · '+labels[lang][s.cat],'category'),node('p',s.rule[lang]),node('p',w.limits,'muted'),link(labels[lang].rules,s.source));
+ panel(w.documents,node('p',w.documentHelp),link(labels[lang].rules,s.source));
+ const steps=node('ol');for(const text of [w.step1,w.step2,w.step3])steps.append(node('li',text));
+ panel(w.apply,steps,link(dashboardCopy[lang].official,s.site,'btn solid'));
+ panel(w.status,node('p',w.statusHelp),link(s.track?dashboardCopy[lang].status:dashboardCopy[lang].portal,s.track||s.site));
+ content.append(node('p',w.privacy,'dashboard-notice'));
 }
 function render() {
   stopVoice();
@@ -276,6 +294,8 @@ function render() {
   }));
   $('title').textContent=t[section];$('intro').textContent=section==='drafts'?dashboardCopy[lang].intro:t[section+'Intro'];
   const content=$('content');content.replaceChildren();
+  document.title='NagrikOne | Citizen portal';
+  if(location.hash.startsWith('#scheme/')){schemeDetail(content,location.hash.slice(8));return}
   if(section==='drafts') {
     const account=node('div','','account');
     if(restoring)account.append(node('p',emailCopy[lang].loading));
@@ -316,7 +336,7 @@ function render() {
 $('close').onclick=()=>{pendingScheme=null;dialog.close()};
 dialog.oncancel=()=>{pendingScheme=null};
 $('language').onchange=e=>{lang=e.target.value;t=copy[lang];localStorage.setItem('nagrikone-language',lang);$('notice').textContent='';render()};
-window.addEventListener('hashchange',()=>{if(location.hash.includes('access_token=')){location.reload();return}render()});
+window.addEventListener('hashchange',()=>{if(location.hash.includes('access_token=')){location.reload();return}render();$('title').tabIndex=-1;$('title').focus();window.scrollTo(0,0)});
 render();
 
 if(hasSession() || authCallback)restoreEmail();
