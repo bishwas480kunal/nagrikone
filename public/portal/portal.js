@@ -1,3 +1,4 @@
+import {faqSection} from './faq.js';
 import {schemeFacts,factLabels} from './scheme-facts.js';
 import {detailCopy} from './detail-copy.js';
 import {dashboardCopy} from './dashboard-copy.js';
@@ -340,6 +341,7 @@ function render() {
     controls.append(picker(l.state,l.allStates,states.map(v=>[v,v]),filters.state,v=>{filters.state=v;filter()}),
       picker(l.category,l.allTopics,categories.map(v=>[v,l[v]]),filters.category,v=>{filters.category=v;filter()}));
     content.append(label,controls,node('p',l.notice,'muted'),voiceControls(lang,input,results),results,link(t.more,'https://www.myscheme.gov.in/'));
+    if(section==='discover')content.append(faqSection(lang));
   }
 }
 $('close').onclick=()=>{pendingScheme=null;dialog.close()};
