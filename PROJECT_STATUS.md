@@ -126,3 +126,48 @@ Next: verify and maintain scheme-specific documents/benefit details from officia
 
 Live verification: GitHub Pages workflow 48986894306 completed successfully; all 40 scheme/language detail-page checks passed against the public site. No real accounts or records accessed.
 
+
+## Official scheme information release — 12 December 2026
+
+User paused Unstop submission to prioritize official scheme information. SMTP also remains paused.
+
+Completed: 10 schemes now show benefits, document guidance, exclusions/conditions and application dates in Hindi, English, Bangla and Odia, with field-level official source links. Source review date is explicitly distinct from government update dates. Unknown dates are not described as open. Delhi short eligibility text no longer makes a definitive decision at the disputed income boundary.
+
+Limits: Seven schemes have no confirmed current closing date. PM-KISAN, SVMCM and Bihar PMS have dated-source caveats. Bihar current benefit amounts/income conditions and Maharashtra complete upload checklist remain unresolved. Delhi pension amounts/income boundary and Maharashtra allowance tables conflict across official sources; ask the department/college. Some sources were accessible only as official search-index excerpts. See docs/scheme-source-review.md for evidence provenance and follow-up. Do not call all scheme information fully verified.
+
+Validation: Local 40 scheme/language page checks passed including the four new fields and HTTPS source links, mobile layout, refresh, invalid route, keyboard navigation and login gate. Four-language synthetic mocked dashboard regression passed. No real citizen records accessed.
+
+Files: public/portal/scheme-facts.js, portal.js, catalogue.js, index.html; tests/scheme-details.e2e.cjs; docs/scheme-source-review.md. Working and public copies synced. Main cdf367d; Pages a7de251ad5fd63bf5b3340ac4ac18ecc08cb0d36. Runtime API keys excluded from reports and backup.
+
+Live verification: Pages workflow 48994839128 completed successfully. All 40 scheme/language detail checks passed against the public website, including new source-linked sections. Government external endpoints were not all transaction-tested; no applications submitted.
+
+
+## Homepage FAQ — 12 December 2026
+
+Added screenshot-inspired FAQ below all discovery schemes, with original question-mark artwork, green styling and five expandable questions. Covers independent guide identity, filters, draft versus application, official status and uncertain information. All text in Hindi, English, Bangla and Odia. Native details/summary supports keyboard operation; responsive stacked mobile layout. No government branding or false affiliation copied.
+Local checks passed all four languages at 320/449/1280px, no horizontal overflow, Enter expand/collapse. Visual preview faq-preview.png checked. Public and working copies synced. Main 51ba888; Pages 42b1372bcfef02f717d12f0a58724c7b6ddcedbc. Changed public/portal/faq.js, portal.js, portal.css, index.html. No auth/backend changes.
+Live FAQ verified on GitHub Pages: all four languages render five questions and answers expand successfully.
+
+## Footer and information pages — 12 December 2026
+
+Added dark-green footer below homepage FAQ and on other routes. About NagrikOne, Privacy Policy and Help open internal hash pages in Hindi, English, Bangla and Odia. Content describes independent guide scope, draft versus government application, consent/storage/voice providers/withdrawal, and current email delivery limitation. No personal contacts exposed or support service invented. No backend changes.
+Local checks passed: 3 pages x 4 languages, links, deep-link refresh, back navigation, single footer, 320/1280px overflow, no browser errors. Changed public/portal/footer.js, portal.js, portal.css, index.html; synced working copy.
+Live footer and all three destinations verified. Main cc1f47a; Pages 81f96a22b6703bc11284f83cd063ef08f89909d3.
+
+## Search and navigation redesign — 12 December 2026
+
+Header now contains navigation with active underline/hover treatment. New white search card, refined green hero, desktop two-column scheme cards and mobile single-column layout. Buttons have hover/press transitions with reduced-motion support. Local catalogue-based suggestions support arrow keys, Enter selection and Escape dismissal. Text, state and category edits remain pending until Search or Enter submits; voice controls never submit the form. Clear filters clears inputs and Search applies the change. Suggestions expand in layout so they cannot block controls.
+Validation: search-ui.e2e.cjs passed four languages x 320/449/1280 widths, explicit submission, keyboard suggestions, filters, empty results, header position, no overflow/errors. Existing 40 scheme detail checks and mocked dashboard suite passed. Fixed a detail-test navigation race by waiting for the actual page title. Desktop/mobile screenshots visually reviewed. No personal data or backend changes.
+Files: public/portal/search-panel.js, portal.js, portal.css, index.html; tests/search-ui.e2e.cjs, scheme-details.e2e.cjs. Working copy synced. Main fc390fa. Deployment verification follows.
+Live verified: search-ui suite passed against GitHub Pages in all four languages and three viewport widths. Pages e2f8e8db3fbedf741230afb2b6745d3df058a441. Working tree clean.
+
+## Drafts and tracking redesign — 12 December 2026
+
+My drafts now has a numbered three-step guide, prominent sign-in card, account toolbar, polished counters, two-column desktop draft cards, and primary Continue/Review checklist action. Mobile stacks clearly. Tracking has three steps, no-account-needed intro, explicit official-portal status notice, distinct status-link/department badges and primary external portal buttons. No official verification/status is invented; application references are entered only on department sites.
+All new guidance in four languages. Local journey UI checks passed four languages x 320/449/1280 widths, ten external destinations, no reference input. Existing synthetic mocked dashboard tests passed edit/save, filters, logout and empty state. Working copy synced. Main bab5495; Pages cf0c6aa9095b0e8d70a29c018ca22d5dff26200d. Changed journey-copy.js, portal.js, portal.css, index.html and tests/journey-ui.e2e.cjs. SMTP remains paused.
+Live verification passed: all journey UI checks and synthetic mocked dashboard regression on GitHub Pages. No real citizen records accessed.
+
+## Account form redesign — 12 December 2026
+
+Email sign-in/signup/reset/resend dialogs now have mode-specific guidance, explicit consent-first instructions, scoped reset-email consent, password visibility toggle, clear primary actions and switches between modes. New-password recovery form also has visibility control. Accessible dialog title added. Responsive form styling handles long text at 320px; opening/switching starts at heading. Delivery notice now honestly says email is unreliable rather than implying confirmed test-address delivery. SMTP not changed.
+Local tests: four modes x four languages x 320/449px passed consent gating, mode navigation, visibility, overflow, accessible title and simulated failure messages. Eight auth requests intercepted; no real accounts/emails. Existing mocked dashboard test passed. Files auth-ui-copy.js, portal.js, portal.css, index.html and tests/auth-ui.e2e.cjs synced to working app. Main 1afcff9; Pages 71cad7b3b851ad74a942defe71d390548215ab29. Real verification/reset delivery remains unresolved; do not call email integration fully tested.
