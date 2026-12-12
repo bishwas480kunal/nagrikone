@@ -1,3 +1,4 @@
+import {renderFooter,infoPage} from './footer.js';
 import {faqSection} from './faq.js';
 import {schemeFacts,factLabels} from './scheme-facts.js';
 import {detailCopy} from './detail-copy.js';
@@ -305,6 +306,8 @@ function render() {
   $('title').textContent=t[section];$('intro').textContent=section==='drafts'?dashboardCopy[lang].intro:t[section+'Intro'];
   const content=$('content');content.replaceChildren();
   document.title='NagrikOne | Citizen portal';
+  renderFooter(lang);
+  if(infoPage(content,location.hash.slice(1),lang))return;
   if(location.hash.startsWith('#scheme/')){schemeDetail(content,location.hash.slice(8));return}
   if(section==='drafts') {
     const account=node('div','','account');
