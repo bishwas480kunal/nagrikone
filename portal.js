@@ -1,3 +1,4 @@
+import {journeyCopy,journeySteps} from './journey-copy.js';
 import {searchPanel} from './search-panel.js';
 import {renderFooter,infoPage} from './footer.js';
 import {faqSection} from './faq.js';
@@ -223,7 +224,7 @@ function draftCard(s){
   const li=node('li');li.append(node('strong',(done?'✓ '+w.done:'○ '+w.todo)+' — '),text);steps.append(li);
  }
  el.append(steps,node('h3',w.next),node('p',!d.details_read?w.readNext:!d.documents_ready?w.docsNext:w.applyNext));
- const actions=node('div','','actions');actions.append(detailLink(s),button(completed===2?w.review:w.edit,()=>edit(s),'solid'),link(w.official,s.site));
+ const actions=node('div','','actions');actions.append(button(completed===2?w.review:w.edit,()=>edit(s),'solid'),detailLink(s),link(w.official,s.site));
  el.append(actions,node('p',w.statusHelp,'muted'),link(s.track?w.status:w.portal,s.track||s.site));
  const time=node('time',new Date(d.updated_at).toLocaleString(lang+'-IN'));time.dateTime=d.updated_at;
  const saved=node('p',t.updated+' · ','muted');saved.append(time);el.append(saved);
@@ -242,7 +243,7 @@ function dashboard(content){
  }
  content.append(node('h2',w.title),summary,node('p',w.notice,'dashboard-notice'));
  if(!drafts.length){const empty=node('article');empty.append(node('h2',w.emptyTitle),node('p',w.emptyHelp),button(t.discover,()=>location.hash='discover','solid'));content.append(empty);return}
- const results=node('div');results.setAttribute('aria-live','polite');
+ const results=node('div','','draft-grid');results.setAttribute('aria-live','polite');
  function display(value){
   const visible=drafts.filter(d=>!value||(value==='ready'?(d.details_read&&d.documents_ready):!(d.details_read&&d.documents_ready)));
   results.replaceChildren(...visible.map(d=>schemes.find(s=>s.id===d.scheme)).filter(Boolean).map(draftCard));
@@ -254,20 +255,21 @@ function dashboard(content){
 function card(s,mode) {
   if(mode==='drafts')return draftCard(s);
   const l=labels[lang];
-  const el=node('article');
+  const el=node('article','',mode==='track'?'tracking-card':'');
   const region=s.state==='IN'?l.national:s.state;
   el.append(node('small',region+' · '+l[s.cat],'category'),node('h2',s.name));
-  if(mode==='track') el.append(node('p',s.track?t['how'+s.sector]:l.noTracker));
+  if(mode==='track') el.append(node('span',(s.track?journeyCopy.tracker:journeyCopy.portal)[lang],'tracking-badge'),node('p',s.track?t['how'+s.sector]:l.noTracker));
   else el.append(node('strong',l.eligibility),node('p',s.rule[lang]),link(l.rules,s.source,'source-link'));
   const row=node('div','','actions');
-  row.append(detailLink(s));
-  if(mode==='track') row.append(link(s.track?t.status:t.official,s.track||s.site,'btn solid'));
+  if(mode!=='track')row.append(detailLink(s));
+  if(mode==='track') row.append(link(s.track?dashboardCopy[lang].status:dashboardCopy[lang].portal,s.track||s.site,'btn solid'),detailLink(s));
   else row.append(link(t.official,s.site,'btn solid'),button(t.prepare,()=>edit(s)));
   if(mode==='drafts'){
     const d=drafts.find(d=>d.scheme===s.id);
     el.append(node('p',t.updated+' · '+new Date(d.updated_at).toLocaleDateString(lang+'-IN'),'muted'));
     if(s.track) row.append(link(t.status,s.track));
   }
+  if(mode==='track')el.append(node('small',journeyCopy.external[lang],'external-hint'));
   el.append(row,node('small',t.source+' · '+new URL(mode==='track'&&s.track?s.track:s.site).hostname,'muted'));
   return el;
 }
@@ -305,16 +307,18 @@ function render() {
     if(id===section)b.setAttribute('aria-current','page');return b;
   }));
   $('title').textContent=t[section];$('intro').textContent=section==='drafts'?dashboardCopy[lang].intro:t[section+'Intro'];
-  const content=$('content');content.replaceChildren();
+  const content=$('content');content.replaceChildren();content.dataset.view=section;
   document.title='NagrikOne | Citizen portal';
   renderFooter(lang);
   if(infoPage(content,location.hash.slice(1),lang))return;
   if(location.hash.startsWith('#scheme/')){schemeDetail(content,location.hash.slice(8));return}
   if(section==='drafts') {
+    content.append(journeySteps(lang,'draft'));
     const account=node('div','','account');
     if(restoring)account.append(node('p',emailCopy[lang].loading));
-    else if(!key){account.append(...entryButtons());if(restoreFailed)account.append(button(emailCopy[lang].retry,restoreEmail))}
+    else if(!key){account.classList.add('signin-panel');account.append(node('h2',journeyCopy.open[lang]),node('p',dashboardCopy[lang].guide,'muted'),button(emailCopy[lang].signin,()=>emailForm('signin'),'solid'),button(emailCopy[lang].signup,()=>emailForm('signup')),button(emailCopy[lang].legacy,()=>credentials(false)),button(t.login,login));if(restoreFailed)account.append(button(emailCopy[lang].retry,restoreEmail))}
     else {
+      account.classList.add('account-toolbar');account.append(node('strong',journeyCopy.account[lang]));
       if(!signedIn)account.append(button(t.key,showKey),' ');
       account.append(button(t.logout,()=>perform(async()=>{if(emailMode)await clearEmailSession();else if(signedIn)await request('logout');emailMode=false;key='';signedIn=false;drafts=[];pendingScheme=null;render()})),' ',
         button(t.withdraw,()=>modal(t.withdraw,node('p',t.deleteHelp),button(t.withdraw,()=>perform(async()=>{
@@ -325,6 +329,7 @@ function render() {
     content.append(account);
     dashboard(content);
   } else {
+    if(section==='track'){$('intro').textContent=journeyCopy.trackIntro[lang];content.append(journeySteps(lang,'track'),node('p',journeyCopy.noLive[lang],'tracking-notice'));}
     const l=labels[lang],results=node('div','','scheme-results');results.setAttribute('aria-live','polite');
     function filter(){
       const q=filters.query.toLowerCase();
