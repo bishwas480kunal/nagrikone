@@ -1,3 +1,4 @@
+import {authUI} from './auth-ui-copy.js';
 import {journeyCopy,journeySteps} from './journey-copy.js';
 import {searchPanel} from './search-panel.js';
 import {renderFooter,infoPage} from './footer.js';
@@ -43,7 +44,9 @@ function message(text) {
 }
 function modal(title,...children) {
   const status = node('p');status.setAttribute('role','status');
-  body.replaceChildren(node('h2',title),...children,status);
+  dialog.classList.remove('auth-dialog');
+  const heading=node('h2',title);heading.id='dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
+  body.replaceChildren(heading,...children,status);
   if (!dialog.open) dialog.showModal();
 }
 async function request(action,payload={}) {
@@ -85,10 +88,13 @@ function entryButtons(){
  const w=emailCopy[lang];
  return [button(w.signup,()=>emailForm('signup'),'solid'),' ',button(w.signin,()=>emailForm('signin')),' ',button(w.legacy,()=>credentials(false)),' ',button(t.login,login)];
 }
+function passwordToggle(inputs){
+ let shown=false;const toggle=button(authUI.show[lang],()=>{shown=!shown;inputs.forEach(input=>input.type=shown?'text':'password');toggle.textContent=(shown?authUI.hide:authUI.show)[lang];toggle.setAttribute('aria-pressed',String(shown))},'password-toggle');toggle.setAttribute('aria-pressed','false');return toggle;
+}
 function emailForm(mode){
  const w=emailCopy[lang], form=node('form','','credentials');
- const consent=check(w.consent), fields=node('fieldset');fields.disabled=true;
- const email=node('input');email.type='email';email.required=true;email.autocomplete='email';email.maxLength=254;
+ const consent=check((mode==='reset'||mode==='resend')?authUI.resetConsent[lang]:w.consent), fields=node('fieldset');fields.disabled=true;fields.className='auth-fields';
+ const email=node('input');email.type='email';email.required=true;email.autocomplete='email';email.maxLength=254;email.inputMode='email';email.autocapitalize='none';email.spellcheck=false;email.placeholder='name@example.com';
  const label=node('label',w.email);label.append(email);fields.append(label);
  const password=node('input');password.type='password';password.autocomplete=mode==='signup'?'new-password':'current-password';password.minLength=12;password.maxLength=128;password.required=true;
  const confirm=node('input');confirm.type='password';confirm.autocomplete='new-password';confirm.required=true;confirm.maxLength=128;
@@ -96,11 +102,11 @@ function emailForm(mode){
  if(mode==='signup'||mode==='signin'){
   const pl=node('label',w.password);pl.append(password);fields.append(pl);
   if(mode==='signup'){const cl=node('label',w.confirm);cl.append(confirm);fields.append(cl)}
-  fields.append(stay.label);
+  fields.append(node('p',authUI.password[lang],'field-hint'),passwordToggle(mode==='signup'?[password,confirm]:[password]),stay.label);
  }
  const submit=node('button',w[mode],'solid');submit.type='submit';fields.append(submit);
  consent.input.onchange=()=>fields.disabled=!consent.input.checked;
- form.append(consent.label,fields);
+ form.append(node('p',authUI.permission[lang],'consent-instruction'),consent.label,fields);
  form.onsubmit=e=>{e.preventDefault();if(!consent.input.checked)return;
   if(mode==='signup' && password.value!==confirm.value){message(w.mismatch);return}
   perform(async()=>{try{
@@ -116,7 +122,11 @@ function emailForm(mode){
    else message(w.sent);
   }catch{message(w.error)}});
  };
- modal(w[mode],node('p',w.help),...(mode!=='signin'?[node('p',w.delivery,'muted')]:[]),form,...(mode==='signin'?[button(w.forgot,()=>emailForm('reset')),button(w.resend,()=>emailForm('resend'))]:[]));
+ const navigation=node('div','','auth-switches');
+ if(mode==='signin')navigation.append(button(w.signup,()=>emailForm('signup')),button(w.forgot,()=>emailForm('reset')),button(w.resend,()=>emailForm('resend')));
+ else navigation.append(button(w.signin,()=>emailForm('signin')));
+ modal(w[mode],node('p',authUI[mode][lang],'auth-intro'),...(mode!=='signin'?[node('p',authUI.delivery[lang],'auth-delivery')]:[]),form,navigation);
+ dialog.classList.add('auth-dialog');form.dataset.mode=mode;consent.input.focus();
 }
 async function openEmailWorkspace(consent=false){
  emailMode=true;
@@ -128,13 +138,13 @@ function newPasswordForm(){
  const form=node('form','','credentials'),password=node('input'),confirm=node('input');
  for(const input of [password,confirm]){input.type='password';input.autocomplete='new-password';input.minLength=12;input.maxLength=128;input.required=true}
  const pl=node('label',w.password),cl=node('label',w.confirm);pl.append(password);cl.append(confirm);
- const submit=node('button',w.save,'solid');submit.type='submit';form.append(pl,cl,submit);
+ const submit=node('button',w.save,'solid');submit.type='submit';form.append(pl,cl,node('p',authUI.password[lang],'field-hint'),passwordToggle([password,confirm]),submit);
  form.onsubmit=e=>{e.preventDefault();if(password.value!==confirm.value){message(w.mismatch);return}
  perform(async()=>{try{
   const {error}=await auth().updateUser({password:password.value});if(error){message(w.error);return}
   await clearEmailSession();emailMode=false;key='';signedIn=false;drafts=[];password.value='';confirm.value='';dialog.close();render();message(w.changed);
  }catch{message(w.error)}})};
- modal(w.newPassword,form);
+ modal(w.newPassword,form);dialog.classList.add('auth-dialog');
 }
 async function restoreEmail(){
  restoring=true;restoreFailed=false;render();
