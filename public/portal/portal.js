@@ -1,3 +1,4 @@
+import {schemeFacts,factLabels} from './scheme-facts.js';
 import {detailCopy} from './detail-copy.js';
 import {dashboardCopy} from './dashboard-copy.js';
 import {auth,remember,hasSession,accessToken,clearEmailSession,redirectTo,onSessionEnd,discardSession} from './email-auth.js';
@@ -277,7 +278,15 @@ function schemeDetail(content,id){
  const top=node('div','','actions');top.append(button(t.prepare,()=>edit(s),'solid'),button(w.share,async()=>{try{await navigator.clipboard.writeText(location.href);message(w.copied)}catch{message(t.error)}}));content.append(top);
  function panel(title,...children){const el=node('article','','scheme-detail');el.append(node('h2',title),...children);content.append(el)}
  panel(w.eligibility,node('small',(s.state==='IN'?labels[lang].national:s.state)+' · '+labels[lang][s.cat],'category'),node('p',s.rule[lang]),node('p',w.limits,'muted'),link(labels[lang].rules,s.source));
- panel(w.documents,node('p',w.documentHelp),link(labels[lang].rules,s.source));
+ const facts=schemeFacts[s.id];
+ content.append(node('p',factLabels.summary[lang],'dashboard-notice'),node('small',factLabels.reviewed[lang]+': '+facts.reviewed));
+ for(const field of ['benefits','documents','exclusions','dates']){
+  const info=facts[field]||{text:factLabels.unknownDates,sources:[s.source],uncertain:true};
+  const el=node('article','','scheme-detail');el.dataset.fact=field;
+  el.append(node('h2',factLabels[field][lang]),node('p',info.text[lang]));
+  if(info.uncertain)el.append(node('p',factLabels.partial[lang],'dashboard-notice'));
+  const refs=node('div','','actions');info.sources.forEach((url,i)=>refs.append(link(factLabels.source[lang]+' '+(i+1),url)));el.append(refs);content.append(el);
+ }
  const steps=node('ol');for(const text of [w.step1,w.step2,w.step3])steps.append(node('li',text));
  panel(w.apply,steps,link(dashboardCopy[lang].official,s.site,'btn solid'));
  panel(w.status,node('p',w.statusHelp),link(s.track?dashboardCopy[lang].status:dashboardCopy[lang].portal,s.track||s.site));
