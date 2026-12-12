@@ -25,7 +25,7 @@ export const copy = {
     "saved": "Checklist saved.",
     "logout": "Log out",
     "withdraw": "Withdraw consent and delete drafts",
-    "deleteHelp": "Delete this workspace and all its drafts? This cannot be undone.",
+    "deleteHelp": "Delete your account and all its drafts? You will lose access to this account. This cannot be undone.",
     "error": "Could not complete the request. Please try again.",
     "invalid": "This key is invalid or the workspace was deleted.",
     "updated": "Last saved",
