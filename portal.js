@@ -1,3 +1,4 @@
+import {searchPanel} from './search-panel.js';
 import {renderFooter,infoPage} from './footer.js';
 import {faqSection} from './faq.js';
 import {schemeFacts,factLabels} from './scheme-facts.js';
@@ -324,26 +325,15 @@ function render() {
     content.append(account);
     dashboard(content);
   } else {
-    const label=node('label',t.search,'search'),input=node('input');
-    input.type='search';input.value=filters.query;label.append(input);
-    const results=node('div');results.setAttribute('aria-live','polite');
+    const l=labels[lang],results=node('div','','scheme-results');results.setAttribute('aria-live','polite');
     function filter(){
-      const q=input.value.trim().toLowerCase();
-      filters.query=input.value;
-      const matches=schemes.filter(s=>{
-        if(filters.state && s.state!=='IN' && s.state!==filters.state) return false;
-        if(filters.category && s.cat!==filters.category) return false;
-        return [s.name,s.id,s.state,s.keywords,labels[lang][s.cat],s.rule[lang]].join(' ').toLowerCase().includes(q);
-      });
-      results.replaceChildren(node('p',labels[lang].results+' · '+matches.length),...matches.map(s=>card(s,section)));
-
-      if(!matches.length)results.append(node('p',t.empty));
+      const q=filters.query.toLowerCase();
+      const matches=schemes.filter(s=>(!filters.state||s.state==='IN'||s.state===filters.state)&&(!filters.category||s.cat===filters.category)&&[s.name,s.id,s.state,s.keywords,l[s.cat],s.rule[lang]].join(' ').toLowerCase().includes(q));
+      const count=node('p',l.results+' · '+matches.length,'results-heading');
+      const grid=node('div','','scheme-grid');grid.append(...matches.map(s=>card(s,section)));
+      results.replaceChildren(count,grid);if(!matches.length)results.append(node('p',t.empty,'empty-results'));
     }
-    input.oninput=filter;filter();
-    const l=labels[lang], controls=node('div','','filter-grid');
-    controls.append(picker(l.state,l.allStates,states.map(v=>[v,v]),filters.state,v=>{filters.state=v;filter()}),
-      picker(l.category,l.allTopics,categories.map(v=>[v,l[v]]),filters.category,v=>{filters.category=v;filter()}));
-    content.append(label,controls,node('p',l.notice,'muted'),voiceControls(lang,input,results),results,link(t.more,'https://www.myscheme.gov.in/'));
+    filter();content.append(searchPanel(lang,t,filters,results,filter),node('p',l.notice,'muted source-notice'),results,link(t.more,'https://www.myscheme.gov.in/'));
     if(section==='discover')content.append(faqSection(lang));
   }
 }
