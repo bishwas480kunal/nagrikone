@@ -1,4 +1,4 @@
-import {renderInstall} from './pwa.js';
+import {renderInstall} from './pwa.js?v=nav';
 import {preparationCopy,documentIds,documentLabels} from './preparation.js';
 import {authUI} from './auth-ui-copy.js';
 import {journeyCopy,journeySteps} from './journey-copy.js';
