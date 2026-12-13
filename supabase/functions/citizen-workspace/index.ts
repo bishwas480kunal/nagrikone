@@ -1,3 +1,4 @@
+import documentIds from "./document-ids.json" with { type: "json" };
 // Workspace keys are 256-bit bearer credentials. The database only stores their digest.
 const schemes = new Set(['pm-kisan', 'pmay-u', 'csss', 'pmuy', 'pm-vishwakarma', 'wb-svmcm', 'bihar-pms', 'od-subhadra', 'mh-postmatric', 'delhi-oap']);
 const headers = {
@@ -95,16 +96,22 @@ Deno.serve(async req => {
       }else await database(workspace,'DELETE');
       return respond({deleted:true});
     }
-    if (input.action === 'save') {
+    if(input.action==='bookmark'){
+      if(!schemes.has(input.scheme)||typeof input.bookmarked!=='boolean')return respond({},400);
+      await database('citizen_drafts?on_conflict=owner_hash,scheme','POST',{owner_hash:hash,scheme:input.scheme,bookmarked:input.bookmarked,updated_at:new Date().toISOString()},'resolution=merge-duplicates');
+    } else if (input.action === 'save') {
       if (!schemes.has(input.scheme) || typeof input.details_read !== 'boolean' ||
           typeof input.documents_ready !== 'boolean') return respond({},400);
+      const checks=input.document_checks;
+      const allowed=(documentIds as Record<string,string[]>)[input.scheme]||[];
+      if(checks!==undefined && (!Array.isArray(checks)||checks.length>20||checks.some((x:unknown)=>typeof x!=='string'||!allowed.includes(x))||new Set(checks).size!==checks.length))return respond({},400);
       await database('citizen_drafts?on_conflict=owner_hash,scheme','POST',{
-        owner_hash:hash,scheme:input.scheme,details_read:input.details_read,
+        ...(checks!==undefined?{document_checks:checks}:{}),owner_hash:hash,scheme:input.scheme,details_read:input.details_read,
         documents_ready:input.documents_ready,updated_at:new Date().toISOString()
       },'resolution=merge-duplicates');
     } else if (input.action !== 'list' && input.action !== 'email-open') return respond({},400);
     const drafts = await (await database('citizen_drafts?owner_hash=eq.'+hash+
-      '&select=scheme,details_read,documents_ready,updated_at&order=updated_at.desc')).json();
+      '&select=scheme,details_read,documents_ready,bookmarked,document_checks,updated_at&order=updated_at.desc')).json();
     return respond({drafts});
   } catch { return respond({error:'Storage unavailable'},503); }
 });
