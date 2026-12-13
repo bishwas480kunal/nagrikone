@@ -1,3 +1,4 @@
+import {preparationCopy,documentIds,documentLabels} from './preparation.js';
 import {authUI} from './auth-ui-copy.js';
 import {journeyCopy,journeySteps} from './journey-copy.js';
 import {searchPanel} from './search-panel.js';
@@ -44,7 +45,7 @@ function message(text) {
 }
 function modal(title,...children) {
   const status = node('p');status.setAttribute('role','status');
-  dialog.classList.remove('auth-dialog');
+  dialog.classList.remove('auth-dialog','checklist-dialog');
   const heading=node('h2',title);heading.id='dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
   body.replaceChildren(heading,...children,status);
   if (!dialog.open) dialog.showModal();
@@ -63,9 +64,10 @@ async function perform(task) {
   try {await task()} catch(err){message(err.message === t.invalid?t.invalid:t.error)}
   finally {document.body.inert=false;busy=false}
 }
+let pendingBookmark=false;
 function afterLogin() {
   dialog.close();location.hash='drafts';render();
-  if(pendingScheme){const item=pendingScheme;pendingScheme=null;edit(item)}
+  if(pendingScheme){const item=pendingScheme,saveBookmark=pendingBookmark;pendingScheme=null;pendingBookmark=false;if(saveBookmark)modal(preparationCopy.bookmark[lang],node('p',item.name),button(preparationCopy.bookmark[lang],()=>toggleBookmark(item),'solid'));else edit(item)}
 }
 function showKey() {
   const code=node('code',key,'secret');
@@ -203,14 +205,28 @@ function login() {
   submit.disabled=true;consent.input.onchange=()=>submit.disabled=!consent.input.checked;
   modal(t.login,label,input,consent.label,submit);
 }
+function bookmarkButton(s){const saved=!!drafts.find(d=>d.scheme===s.id)?.bookmarked;const b=button((saved?'★ ':'☆ ')+(saved?preparationCopy.remove:preparationCopy.bookmark)[lang],()=>toggleBookmark(s),'bookmark-button');b.setAttribute('aria-pressed',String(saved));return b}
+function toggleBookmark(s){
+ if(!key){pendingScheme=s;pendingBookmark=true;modal(preparationCopy.bookmark[lang],node('p',accountText[lang][8]),...entryButtons());return}
+ perform(async()=>{const saved=!!drafts.find(d=>d.scheme===s.id)?.bookmarked;const result=await request('bookmark',{scheme:s.id,bookmarked:!saved});drafts=result.drafts;if(dialog.open)dialog.close();render();message(preparationCopy.saved[lang])});
+}
 function edit(s) {
+  pendingBookmark=false;
   if(!key){pendingScheme=s;modal(t.prepare,node('p',accountText[lang][8]),...entryButtons());return}
-  const previous=drafts.find(d=>d.scheme===s.id);
+  const previous=drafts.find(d=>d.scheme===s.id),w=preparationCopy;
   const read=check(t.read,previous?.details_read),docs=check(t.docs,previous?.documents_ready);
-  modal(s.name,node('p',dashboardCopy[lang].notice,'muted'),link(t.official,s.site),read.label,docs.label,button(t.save,()=>perform(async()=>{
-    const result=await request('save',{scheme:s.id,details_read:read.input.checked,documents_ready:docs.input.checked});
+  const ids=documentIds[s.id]||[],docSection=node('section','','document-checklist'),items=ids.map(id=>({id,...check(documentLabels[id][lang],previous?.document_checks?.includes(id))}));
+  docSection.append(node('h3',w.title[lang]),node('p',w.help[lang],'muted'),node('p',schemeFacts[s.id].documents.text[lang],'document-source-summary'));
+  for(const url of schemeFacts[s.id].documents.sources)docSection.append(link(factLabels.source[lang],url,'source-link'));
+  const count=node('p','','document-count');count.setAttribute('aria-live','polite');
+  function update(){count.textContent=w.progress[lang]+' · '+items.filter(x=>x.input.checked).length+'/'+items.length}
+  for(const item of items){item.input.dataset.document=item.id;item.input.onchange=update;docSection.append(item.label)}
+  if(items.length){update();docSection.append(count)}else docSection.append(node('p',w.unknown[lang],'dashboard-notice'));
+  modal(s.name,node('p',dashboardCopy[lang].notice,'muted'),link(t.official,s.site),read.label,docs.label,docSection,button(t.save,()=>perform(async()=>{
+    const result=await request('save',{scheme:s.id,details_read:read.input.checked,documents_ready:docs.input.checked,document_checks:items.filter(x=>x.input.checked).map(x=>x.id)});
     drafts=result.drafts;dialog.close();location.hash='drafts';render();message(t.saved);
   }),'solid'));
+  dialog.classList.add('checklist-dialog');dialog.scrollTop=0;
 }
 const filters = {state:'', category:'', query:''};
 function picker(title, all, options, selected, onchange) {
@@ -226,6 +242,8 @@ function picker(title, all, options, selected, onchange) {
 function draftCard(s){
  const w=dashboardCopy[lang],d=drafts.find(x=>x.scheme===s.id),el=node('article','','draft-card');
  const completed=Number(d.details_read)+Number(d.documents_ready);
+ const docTotal=(documentIds[s.id]||[]).length,docDone=(d.document_checks||[]).filter(id=>documentIds[s.id]?.includes(id)).length;
+ el.append(bookmarkButton(s));
  el.append(node('small',s.state==='IN'?labels[lang].national:s.state,'category'),node('h2',s.name),node('span',completed===2?w.ready:w.pending,'draft-badge'));
  const progress=node('progress');progress.max=2;progress.value=completed;progress.setAttribute('aria-label',w.progress);
  el.append(node('p',w.progress+' · '+completed+'/2'),progress);
@@ -233,6 +251,7 @@ function draftCard(s){
  for(const [text,done] of [[w.rules,d.details_read],[w.documents,d.documents_ready]]){
   const li=node('li');li.append(node('strong',(done?'✓ '+w.done:'○ '+w.todo)+' — '),text);steps.append(li);
  }
+ if(docTotal)el.append(node('p',preparationCopy.progress[lang]+' · '+docDone+'/'+docTotal,'document-count'));
  el.append(steps,node('h3',w.next),node('p',!d.details_read?w.readNext:!d.documents_ready?w.docsNext:w.applyNext));
  const actions=node('div','','actions');actions.append(button(completed===2?w.review:w.edit,()=>edit(s),'solid'),detailLink(s),link(w.official,s.site));
  el.append(actions,node('p',w.statusHelp,'muted'),link(s.track?w.status:w.portal,s.track||s.site));
@@ -255,11 +274,11 @@ function dashboard(content){
  if(!drafts.length){const empty=node('article');empty.append(node('h2',w.emptyTitle),node('p',w.emptyHelp),button(t.discover,()=>location.hash='discover','solid'));content.append(empty);return}
  const results=node('div','','draft-grid');results.setAttribute('aria-live','polite');
  function display(value){
-  const visible=drafts.filter(d=>!value||(value==='ready'?(d.details_read&&d.documents_ready):!(d.details_read&&d.documents_ready)));
+  const visible=drafts.filter(d=>!value||(value==='favourites'?d.bookmarked:value==='ready'?(d.details_read&&d.documents_ready):!(d.details_read&&d.documents_ready)));
   results.replaceChildren(...visible.map(d=>schemes.find(s=>s.id===d.scheme)).filter(Boolean).map(draftCard));
   if(!visible.length)results.append(node('p',w.noMatches));
  }
- content.append(picker(w.filter,w.all,[['pending',w.pending],['ready',w.ready]],'',display),results,button(w.add,()=>location.hash='discover'));
+ content.append(picker(w.filter,w.all,[['favourites',preparationCopy.favourites[lang]],['pending',w.pending],['ready',w.ready]],'',display),results,button(w.add,()=>location.hash='discover'));
  display('');
 }
 function card(s,mode) {
@@ -273,7 +292,7 @@ function card(s,mode) {
   const row=node('div','','actions');
   if(mode!=='track')row.append(detailLink(s));
   if(mode==='track') row.append(link(s.track?dashboardCopy[lang].status:dashboardCopy[lang].portal,s.track||s.site,'btn solid'),detailLink(s));
-  else row.append(link(t.official,s.site,'btn solid'),button(t.prepare,()=>edit(s)));
+  else row.append(link(t.official,s.site,'btn solid'),button(t.prepare,()=>edit(s)),bookmarkButton(s));
   if(mode==='drafts'){
     const d=drafts.find(d=>d.scheme===s.id);
     el.append(node('p',t.updated+' · '+new Date(d.updated_at).toLocaleDateString(lang+'-IN'),'muted'));
@@ -290,7 +309,7 @@ function schemeDetail(content,id){
  if(!s){$('title').textContent=w.missing;$('intro').textContent='';return}
  $('title').textContent=s.name;$('intro').textContent=w.intro;
  document.title=s.name+' | NagrikOne';
- const top=node('div','','actions');top.append(button(t.prepare,()=>edit(s),'solid'),button(w.share,async()=>{try{await navigator.clipboard.writeText(location.href);message(w.copied)}catch{message(t.error)}}));content.append(top);
+ const top=node('div','','actions');top.append(button(t.prepare,()=>edit(s),'solid'),button(w.share,async()=>{try{await navigator.clipboard.writeText(location.href);message(w.copied)}catch{message(t.error)}}));top.append(bookmarkButton(s));content.append(top);
  function panel(title,...children){const el=node('article','','scheme-detail');el.append(node('h2',title),...children);content.append(el)}
  panel(w.eligibility,node('small',(s.state==='IN'?labels[lang].national:s.state)+' · '+labels[lang][s.cat],'category'),node('p',s.rule[lang]),node('p',w.limits,'muted'),link(labels[lang].rules,s.source));
  const facts=schemeFacts[s.id];
