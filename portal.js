@@ -1,3 +1,4 @@
+import {phoneCopy} from './phone-copy.js';
 import {renderInstall} from './pwa.js?v=nav';
 import {preparationCopy,documentIds,documentLabels} from './preparation.js';
 import {authUI} from './auth-ui-copy.js';
@@ -89,7 +90,7 @@ const accountText={
 };
 function entryButtons(){
  const w=emailCopy[lang];
- return [button(w.signup,()=>emailForm('signup'),'solid'),' ',button(w.signin,()=>emailForm('signin')),' ',button(w.legacy,()=>credentials(false)),' ',button(t.login,login)];
+ return [button(w.signup,()=>emailForm('signup'),'solid'),' ',button(w.signin,()=>emailForm('signin')),' ',button(w.legacy,()=>credentials(false)),' ',button(phoneCopy.title[lang],phoneForm)];
 }
 function passwordToggle(inputs){
  let shown=false;const toggle=button(authUI.show[lang],()=>{shown=!shown;inputs.forEach(input=>input.type=shown?'text':'password');toggle.textContent=(shown?authUI.hide:authUI.show)[lang];toggle.setAttribute('aria-pressed',String(shown))},'password-toggle');toggle.setAttribute('aria-pressed','false');return toggle;
@@ -192,19 +193,44 @@ function credentials(register){
  };
  modal(title,node('p',register?words[4]:words[8]),form);
 }
-function login() {
-  const input=node('input');input.type='password';input.autocomplete='off';
-  input.maxLength=64;input.spellcheck=false;input.id='workspace-key';
-  const label=node('label',t.key);label.htmlFor=input.id;
-  const consent=check(t.consent);
-  const submit=button(t.login,()=>perform(async()=>{
-    if(!consent.input.checked)return;
-    const entered=input.value.trim().toLowerCase();
-    const result=await request('list',{key:entered});key=entered;signedIn=false;drafts=result.drafts;
-    afterLogin();
-  }),'solid');
-  submit.disabled=true;consent.input.onchange=()=>submit.disabled=!consent.input.checked;
-  modal(t.login,label,input,consent.label,submit);
+async function phoneForm() {
+ const w=Object.fromEntries(Object.entries(phoneCopy).map(([k,v])=>[k,v[lang]]));
+ const form=node('form','','credentials');form.dataset.mode='phone';
+ const consent=check(w.consent),fields=node('fieldset');fields.className='auth-fields';fields.disabled=true;
+ const phone=node('input');phone.type='tel';phone.inputMode='tel';phone.autocomplete='tel-national';phone.pattern='[6-9][0-9]{9}';phone.maxLength=10;phone.required=true;
+ const phoneLabel=node('label',w.phone);phoneLabel.append(phone);
+ const otp=node('input');otp.type='text';otp.inputMode='numeric';otp.autocomplete='one-time-code';otp.pattern='[0-9]{6}';otp.maxLength=6;
+ const otpLabel=node('label',w.code);otpLabel.append(otp);otpLabel.hidden=true;
+ const stay=check(emailCopy[lang].remember),submit=node('button',w.send,'solid');submit.type='submit';
+ let enabled=false,pending=false,sent=false,target='',nextSend=0;
+ const resend=button(w.resend,()=>sendCode()),change=button(w.change,()=>{sent=false;target='';otp.value='';otp.required=false;otpLabel.hidden=true;phone.readOnly=false;submit.textContent=w.send;resend.hidden=true;change.hidden=true;phone.focus()});
+ resend.hidden=true;change.hidden=true;
+ fields.append(phoneLabel,otpLabel,stay.label,submit,resend,change);form.append(consent.label,fields);
+ const notice=node('p',w.checking,'auth-delivery');notice.setAttribute('role','status');
+ modal(w.title,node('p',w.intro,'auth-intro'),notice,form,button(emailCopy[lang].signin,()=>emailForm('signin')));dialog.classList.add('auth-dialog');dialog.scrollTop=0;
+ function feedback(value){notice.textContent=value}
+ function lock(value){pending=value;fields.disabled=value||!enabled||!consent.input.checked;consent.input.disabled=value}
+ consent.input.onchange=()=>{fields.disabled=!enabled||!consent.input.checked;if(!consent.input.checked){phone.value='';otp.value='';target='';sent=false;otp.required=false;otpLabel.hidden=true;phone.readOnly=false;submit.textContent=w.send;resend.hidden=true;change.hidden=true}};
+ async function sendCode(){
+  if(pending||!enabled||!consent.input.checked||!phone.reportValidity())return;
+  if(Date.now()<nextSend){feedback(w.wait);return}
+  lock(true);const number='+91'+phone.value;
+  try{const {error}=await auth().signInWithOtp({phone:number,options:{shouldCreateUser:true,channel:'sms'}});
+   if(!form.isConnected)return;
+   if(error){feedback(w.error);return}
+   nextSend=Date.now()+60000;target=number;sent=true;otp.value='';otp.required=true;otpLabel.hidden=false;phone.readOnly=true;submit.textContent=w.verify;resend.hidden=false;change.hidden=false;feedback(w.sent);
+  }catch{if(form.isConnected)feedback(w.error)}finally{lock(false);if(sent&&form.isConnected)otp.focus()}
+ }
+ form.onsubmit=async e=>{e.preventDefault();if(pending||!enabled||!consent.input.checked)return;if(!sent){await sendCode();return}
+  lock(true);try{remember(stay.input.checked);const {data,error}=await auth().verifyOtp({phone:target,token:otp.value,type:'sms'});
+   if(!form.isConnected){if(data?.session)await clearEmailSession();return}
+   if(error||!data?.session){feedback(w.error);return}
+   otp.value='';await openEmailWorkspace(true);phone.value='';target='';afterLogin();
+  }catch{if(form.isConnected)feedback(w.error)}finally{lock(false)}
+ };
+ try{const res=await fetch('https://vmwcmscropfrewtqzhkx.supabase.co/auth/v1/settings',{headers:{apikey:'sb_publishable_tERc5-Vdg0-A5XnzWLkPYg_eCSlaMOI'},cache:'no-store'});const settings=await res.json();enabled=res.ok&&settings.external?.phone===true&&settings.phone_autoconfirm===false;
+ }catch{enabled=false}
+ if(!form.isConnected)return;feedback(enabled?'':w.unavailable);consent.input.disabled=!enabled;lock(false);
 }
 function bookmarkButton(s){const saved=!!drafts.find(d=>d.scheme===s.id)?.bookmarked;const b=button((saved?'★ ':'☆ ')+(saved?preparationCopy.remove:preparationCopy.bookmark)[lang],()=>toggleBookmark(s),'bookmark-button');b.setAttribute('aria-pressed',String(saved));return b}
 function toggleBookmark(s){
@@ -346,7 +372,7 @@ function render() {
     content.append(journeySteps(lang,'draft'));
     const account=node('div','','account');
     if(restoring)account.append(node('p',emailCopy[lang].loading));
-    else if(!key){account.classList.add('signin-panel');account.append(node('h2',journeyCopy.open[lang]),node('p',dashboardCopy[lang].guide,'muted'),button(emailCopy[lang].signin,()=>emailForm('signin'),'solid'),button(emailCopy[lang].signup,()=>emailForm('signup')),button(emailCopy[lang].legacy,()=>credentials(false)),button(t.login,login));if(restoreFailed)account.append(button(emailCopy[lang].retry,restoreEmail))}
+    else if(!key){account.classList.add('signin-panel');account.append(node('h2',journeyCopy.open[lang]),node('p',dashboardCopy[lang].guide,'muted'),button(emailCopy[lang].signin,()=>emailForm('signin'),'solid'),button(emailCopy[lang].signup,()=>emailForm('signup')),button(emailCopy[lang].legacy,()=>credentials(false)),button(phoneCopy.title[lang],phoneForm));if(restoreFailed)account.append(button(emailCopy[lang].retry,restoreEmail))}
     else {
       account.classList.add('account-toolbar');account.append(node('strong',journeyCopy.account[lang]));
       if(!signedIn)account.append(button(t.key,showKey),' ');
