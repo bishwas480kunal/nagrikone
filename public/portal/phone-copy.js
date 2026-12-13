@@ -1,0 +1,14 @@
+const L=(en,hi,bn,or)=>({en,hi,bn,or});
+export const phoneCopy={
+ title:L('Login with phone number','फ़ोन नंबर से लॉगिन करें','ফোন নম্বর দিয়ে লগইন করুন','ଫୋନ୍ ନମ୍ବରରେ ଲଗଇନ୍ କରନ୍ତୁ'),
+ intro:L('Receive an SMS code to sign in or create a phone account. Email and old key accounts stay separate; their drafts are not moved automatically.','SMS कोड से लॉगिन करें या फ़ोन वाला खाता बनाएँ। ईमेल और पुराने कुंजी वाले खाते अलग हैं; उनके ड्राफ्ट अपने आप नहीं आएँगे।','SMS কোড দিয়ে লগইন করুন বা ফোনের অ্যাকাউন্ট খুলুন। ইমেল ও পুরোনো চাবির অ্যাকাউন্ট আলাদা; তাদের খসড়া নিজে থেকে আসবে না।','SMS କୋଡ୍‌ରେ ଲଗଇନ୍ କରନ୍ତୁ ବା ଫୋନ୍ ଖାତା ଖୋଲନ୍ତୁ। ଇମେଲ୍ ଓ ପୁରୁଣା କି ଖାତା ଅଲଗା; ସେଗୁଡ଼ିକର ଚିଠା ଆପେ ଆସିବ ନାହିଁ।'),
+ consent:L('I allow my phone number to be used by the login and SMS services to send an OTP, manage my account and save my preparation checklist.','मैं OTP भेजने, खाता चलाने और तैयारी की सूची सेव करने के लिए लॉगिन और SMS सेवा को अपना फ़ोन नंबर इस्तेमाल करने की अनुमति देता हूँ।','OTP পাঠাতে, অ্যাকাউন্ট চালাতে ও প্রস্তুতির তালিকা রাখতে লগইন এবং SMS পরিষেবাকে আমার ফোন নম্বর ব্যবহারের অনুমতি দিচ্ছি।','OTP ପଠାଇବା, ଖାତା ଚଳାଇବା ଓ ପ୍ରସ୍ତୁତି ତାଲିକା ସଞ୍ଚୟ ପାଇଁ ଲଗଇନ୍ ଓ SMS ସେବାକୁ ମୋ ଫୋନ୍ ନମ୍ବର ବ୍ୟବହାର କରିବାକୁ ସମ୍ମତି ଦେଉଛି।'),
+ phone:L('Indian mobile number (+91)','भारतीय मोबाइल नंबर (+91)','ভারতীয় মোবাইল নম্বর (+91)','ଭାରତୀୟ ମୋବାଇଲ୍ ନମ୍ବର (+91)'),
+ send:L('Send OTP','OTP भेजें','OTP পাঠান','OTP ପଠାନ୍ତୁ'),verify:L('Verify and sign in','OTP जाँचें और लॉगिन करें','OTP যাচাই করে লগইন করুন','OTP ଯାଞ୍ଚ କରି ଲଗଇନ୍ କରନ୍ତୁ'),
+ code:L('SMS code','SMS कोड','SMS কোড','SMS କୋଡ୍'),
+ sent:L('Code requested. Check your SMS. Never share this code with anyone.','कोड माँगा गया है। SMS देखें। यह कोड किसी से साझा न करें।','কোড চাওয়া হয়েছে। SMS দেখুন। কাউকে এই কোড দেবেন না।','କୋଡ୍ ମଗାଯାଇଛି। SMS ଦେଖନ୍ତୁ। କାହାକୁ ଏହି କୋଡ୍ ଦିଅନ୍ତୁ ନାହିଁ।'),
+ unavailable:L('Phone login is not available yet. Please use email sign-in for now.','फ़ोन लॉगिन अभी उपलब्ध नहीं है। अभी ईमेल से साइन इन करें।','ফোন লগইন এখনও চালু নেই। আপাতত ইমেল দিয়ে সাইন ইন করুন।','ଫୋନ୍ ଲଗଇନ୍ ଏବେ ଉପଲବ୍ଧ ନାହିଁ। ଏବେ ଇମେଲ୍‌ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।'),
+ checking:L('Checking phone login availability…','फ़ोन लॉगिन की उपलब्धता देख रहे हैं…','ফোন লগইন চালু আছে কি না দেখা হচ্ছে…','ଫୋନ୍ ଲଗଇନ୍ ଉପଲବ୍ଧତା ଯାଞ୍ଚ ହେଉଛି…'),
+ error:L('Could not complete this step. Check the number or code, or try again later.','यह चरण पूरा नहीं हुआ। नंबर या कोड जाँचें, या कुछ देर बाद कोशिश करें।','এই ধাপ শেষ হয়নি। নম্বর বা কোড দেখুন, অথবা পরে চেষ্টা করুন।','ଏହି ପଦକ୍ଷେପ ସରିଲା ନାହିଁ। ନମ୍ବର ବା କୋଡ୍ ଯାଞ୍ଚ କରନ୍ତୁ କିମ୍ବା ପରେ ଚେଷ୍ଟା କରନ୍ତୁ।'),
+ resend:L('Resend OTP','OTP फिर भेजें','আবার OTP পাঠান','OTP ପୁଣି ପଠାନ୍ତୁ'),change:L('Change number','नंबर बदलें','নম্বর বদলান','ନମ୍ବର ବଦଳାନ୍ତୁ'),
+ wait:L('Please wait before requesting another code.','दूसरा कोड माँगने से पहले थोड़ी देर रुकें।','আরেকটি কোড চাওয়ার আগে একটু অপেক্ষা করুন।','ଆଉ ଏକ କୋଡ୍ ମାଗିବା ପୂର୍ବରୁ ଟିକେ ଅପେକ୍ଷା କରନ୍ତୁ।')};

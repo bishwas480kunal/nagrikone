@@ -33,7 +33,7 @@ Deno.serve(async req => {
     input = JSON.parse(body);
   } catch { return respond({}, 400); }
   if (!input || typeof input !== 'object') return respond({}, 400);
-  // New accounts require verified email. Existing legacy accounts remain readable.
+  // New accounts require a verified email or phone. Existing legacy accounts remain readable.
   if (input.action === 'create' || input.action === 'signup') return respond({error:'Use email signup'},410);
   const create = input.action === 'create';
   const account = input.action === 'signup' || input.action === 'signin';
@@ -52,7 +52,7 @@ Deno.serve(async req => {
       });
       if(!verified.ok)return respond({},401);
       const user=await verified.json();
-      if(!user.email_confirmed_at)return respond({},401);
+      if(!user.email_confirmed_at && !user.phone_confirmed_at)return respond({},401);
       // Decode only after the Auth server has validated the token and its user.
       const claims=JSON.parse(atob(bearer.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
       if(!claims.session_id)return respond({},401);
