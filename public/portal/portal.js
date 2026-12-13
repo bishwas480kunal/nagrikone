@@ -1,3 +1,4 @@
+import {renderInstall} from './pwa.js';
 import {preparationCopy,documentIds,documentLabels} from './preparation.js';
 import {authUI} from './auth-ui-copy.js';
 import {journeyCopy,journeySteps} from './journey-copy.js';
@@ -16,8 +17,8 @@ import {schemes, categories, states, labels} from './schemes.js?v=catalogue';
 const endpoint = 'https://vmwcmscropfrewtqzhkx.supabase.co/functions/v1/citizen-workspace';
 const $ = id => document.getElementById(id);
 const sections = ['discover','track','drafts'];
-let lang = localStorage.getItem('nagrikone-language') || 'hi';
-if (!Object.hasOwn(copy,lang)) lang = 'hi';
+let lang = localStorage.getItem('nagrikone-language') || 'en';
+if (!Object.hasOwn(copy,lang)) lang = 'en';
 let t = copy[lang], key = '', drafts = [], busy = false, pendingScheme;
 const dialog = $('dialog'), body = $('dialog-body');
 function node(tag, text, cls) {
@@ -338,7 +339,7 @@ function render() {
   $('title').textContent=t[section];$('intro').textContent=section==='drafts'?dashboardCopy[lang].intro:t[section+'Intro'];
   const content=$('content');content.replaceChildren();content.dataset.view=section;
   document.title='NagrikOne | Citizen portal';
-  renderFooter(lang);
+  renderFooter(lang);renderInstall(lang);
   if(infoPage(content,location.hash.slice(1),lang))return;
   if(location.hash.startsWith('#scheme/')){schemeDetail(content,location.hash.slice(8));return}
   if(section==='drafts') {
